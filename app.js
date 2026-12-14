@@ -1,7 +1,7 @@
 "use strict";
 /* ───────── storage ───────── */
 const KEY = "mt9.v1";
-const blank = () => ({ v: 1, conf: {}, q: {}, sess: null, hist: [], drafts: {} });
+const blank = () => ({ v: 1, conf: {}, q: {}, sess: null, hist: [], drafts: {}, att: {}, run: null });
 function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { return blank(); } }
 let S = load();
 let saveFailed = false;
@@ -74,6 +74,8 @@ function wholeMinutes(s) {
   for (let i = 0; left > 0 && byRest.length; i++, left--) out[byRest[i % byRest.length]]++;
   return { ids, out, total };
 }
+/* papers logged before the move to AS were out of the A level maximum */
+const paperMax = p => p.max || { 3: 75, 4: 105 }[p.c];
 /* The block for the planner. Every line must match the agreed format exactly.
    A topic that was only read has no score from this session, so its all-time accuracy is used;
    with no score at all it's left out, because "acc:0" would turn it red in the planner. */
@@ -84,7 +86,7 @@ function summary(s) {
   const weak = listed.filter(r => r.scored && r.acc < 100).sort((a, b) => a.acc - b.acc).slice(0, 2).map(r => T[r.id].label);
   const minutes = w.total + s.papers.reduce((a, p) => a + p.mins, 0);
   const text = ["IOLO MUSIC TECH SUMMARY v1", `date: ${s.date}`, `session_minutes: ${minutes}`, "papers:",
-    ...s.papers.map(p => `- C${p.c} ${p.y} | mins:${p.mins} | mark:${p.mark}/${PAPERS[p.c].max}`), "topics:",
+    ...s.papers.map(p => `- C${p.c} ${p.y} | mins:${p.mins} | mark:${p.mark}/${paperMax(p)}`), "topics:",
     ...listed.map(r => `- ${T[r.id].label} | mins:${r.mins} | qs:${r.qs} | acc:${r.acc}`),
     `weakest: ${weak.join(", ") || "none"}`, "END"].join("\n");
   return { text, rows, unscored, minutes };
@@ -190,7 +192,7 @@ const rag = id => `<div class="rag" role="group" aria-label="Confidence">${[["r"
 const meter = id => { const a = allTime(id); return `<div class="meter"><i aria-hidden="true"><b style="width:${a.acc || 0}%"></b></i>${a.acc === null ? "No questions yet" : `${a.acc}% over ${plural(a.n, "question")}`}</div>`; };
 
 function viewHome() {
-  return `<h1>Music Technology revision</h1><p class="lead">The two written papers. Read a deck, answer questions, then copy your summary into the planner.</p>
+  return `<h1>AS Music Technology revision</h1><p class="lead">The two written papers for AS (8MT0). Read a deck, answer questions, then copy your summary into the planner.</p>
   <div class="row"><button class="btn main" data-act="quick">Quick 10 on my weakest topics</button>${S.hist.length || hasWork(S.sess) ? "" : `<span class="dimt">With no scores yet, this starts as a mix.</span>`}</div>
   ${[3, 4].map(p => `<section class="paper"><h2>${PAPERS[p].name}: ${PAPERS[p].title}</h2><p>${PAPERS[p].max} marks, ${PAPERS[p].time}. ${PAPERS[p].shape}</p>
   ${p === 4 ? `<p>Pearson examines AoS3 history in Component 3, so revise the two AoS3 topics before that paper too.</p>` : ""}
@@ -261,14 +263,6 @@ function clipQuestion(c) {
 const clipDone = html => { $("#qfoot").innerHTML = `${html}<div class="row gap"><button class="btn main" data-act="clipback">Back to questions</button></div>`; $("#qfoot .btn").focus({ preventScroll: true }); };
 
 const PF = { c: 3, y: new Date().getFullYear() - 1 };
-function viewPapers() {
-  const log = everySession().flatMap(s => s.papers.map(p => ({ ...p, date: s.date }))).reverse(), yr = new Date().getFullYear(), years = []; for (let y = yr; y >= 2019; y--) years.push(y);
-  return `<h1>Past papers</h1><p class="lead">Log a paper after you've marked it. It goes into this session's summary.</p>
-  <form class="card" data-form="paper" novalidate><div class="form"><label>Component<select name="c">${[3, 4].map(c => `<option value="${c}" ${PF.c === c ? "selected" : ""}>${c}: ${PAPERS[c].title}</option>`).join("")}</select></label>
-  <label>Year<select name="y">${years.map(y => `<option ${PF.y === y ? "selected" : ""}>${y}</option>`).join("")}</select></label>
-  <label><span id="mlab">Mark out of ${PAPERS[PF.c].max}</span><input type="number" name="mark" min="0" max="${PAPERS[PF.c].max}" inputmode="numeric"></label><label>Minutes taken<input type="number" name="mins" min="1" max="600" inputmode="numeric"></label><button class="btn main">Log paper</button></div><p class="err" role="alert" id="perr"></p></form>
-  ${log.length ? `<section class="card"><h2>Papers logged</h2><div class="scroll"><table><tr><th>Paper</th><th>Date</th><th class="n">Minutes</th><th class="n">Mark</th><th class="n">%</th></tr>${log.map(p => `<tr><td>C${p.c} ${p.y}</td><td>${nice(p.date)}</td><td class="n">${p.mins}</td><td class="n">${p.mark}/${PAPERS[p.c].max}</td><td class="n">${pct(p.mark, PAPERS[p.c].max)}%</td></tr>`).join("")}</table></div></section>` : ""}`;
-}
 function viewSession() {
   const s = S.sess, live = hasWork(s), x = live ? summary(s) : null;
   const again = live && s.copied, newer = again && s.changed > s.copied + 1500;
@@ -288,17 +282,20 @@ function route() { const [n, a] = (location.hash.replace(/^#\/?/, "") || "home")
 async function render(scroll = true) {
   const r = route();
   if (r.name === "listen" || r.name === "clip") await loadClips();
+  if (["papers", "paper", "sit"].includes(r.name)) await loadPaperFiles();
+  if (S.run && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
   if (r.name !== "clip") { cq = null; }
-  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, clip: () => viewClip(r.arg), papers: viewPapers, session: viewSession }[r.name] || viewHome;
+  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
   setTopic(r);
-  $("#main").innerHTML = v();
-  const nav = { topic: "home", quiz: "practice", clip: "listen" }[r.name] || r.name;
+  $("#main").classList.toggle("wide", r.name === "sit"); $("#main").innerHTML = v();
+  if (r.name === "sit" && parseKey(r.arg)) afterSit();
+  const nav = { topic: "home", quiz: "practice", clip: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
   $$("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   drawClock();
   if (scroll) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
 }
 function setTopic(r = route()) {
-  curTopic = r.name === "topic" && T[r.arg] ? r.arg : r.name === "quiz" && Z && Z.i < Z.items.length ? Z.items[Z.i].q.t : r.name === "clip" && cq ? (cq === "dec" ? "era" : clipQ().t) : null;
+  curTopic = r.name === "topic" && T[r.arg] ? r.arg : r.name === "quiz" && Z && Z.i < Z.items.length ? Z.items[Z.i].q.t : r.name === "clip" && cq ? (cq === "dec" ? "era" : clipQ().t) : r.name === "sit" && /-[1-6]$/.test((r.arg || "").slice(6)) && parseKey(r.arg) ? parseKey(r.arg).qs[0].parts[0].t : null;
 }
 addEventListener("hashchange", () => { if (/^#c\d+$/.test(location.hash)) return; render(); });
 
@@ -332,6 +329,7 @@ const A = {
   delpaper(b) { S.sess.papers.splice(+b.dataset.i, 1); touch(S.sess); save(); render(false); },
   backup() { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = `music-tech-backup-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
 };
+Object.assign(A, PA);
 const curMax = () => cq ? clipQ().m : Z.items[Z.i].q.m;
 /* swap the question under the player without restarting the audio */
 function clipSwap() {
@@ -378,7 +376,7 @@ document.addEventListener("submit", async e => {
   if (k === "paper") {
     const c = +f.c.value, y = +f.y.value, mark = clampInt(f.mark.value, 0, PAPERS[c].max), mins = clampInt(f.mins.value, 1, 600);
     if (mark === null || mins === null) { $("#perr").textContent = mark === null ? `Enter a mark from 0 to ${PAPERS[c].max}.` : "Enter the minutes, from 1 to 600."; (mark === null ? f.mark : f.mins).focus(); return; }
-    rollover(); const s = sess(); s.papers.push({ c, y, mark, mins }); touch(s); save(); Object.assign(PF, { c, y }); render(false); toast(`C${c} ${y} logged`);
+    rollover(); const s = sess(); s.papers.push({ c, y, mark, mins, max: PAPERS[c].max }); touch(s); save(); Object.assign(PF, { c, y }); render(false); toast(`C${c} ${y} logged`);
   }
   if (k === "clip") { const c = clips.find(x => x.id === f.dataset.id); Object.assign(c, { title: f.title.value.trim() || c.title, artist: f.artist.value.trim(), year: clampInt(f.year.value, 1900, 2100) || "" }); await DB.run("readwrite", s => s.put(c)).catch(() => { }); clipSwap(); toast("Saved"); }
 });

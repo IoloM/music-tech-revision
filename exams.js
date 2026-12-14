@@ -1,0 +1,112 @@
+/* Structure of the real AS papers (8MT0): marks, topic and a short label of our own for each part.
+   The question wording, PDFs and recordings belong to Pearson and the artists, so none of that is stored here.
+   Question line:  number | page in question paper | page in mark scheme | part; part; …
+   Part:           name marks topic label          prefix ~ = draw it, prefix # = do it in the DAW, essay parts are 8+ marks
+   Part names are used in saved scores, so don't rename them. There are no public AS papers for 2020 or 2021. */
+const PEARSON = "https://qualifications.pearson.com/content/dam/pdf/";
+const X1 = PEARSON + "A-Level/Music-Technology/2017/Exam-materials/", X3 = PEARSON + "A%20Level/Music-Technology/2017/exam-materials/";
+const EXAMS = {
+"2018-3": { when: "June 2018", locked: true, urls: { Q: X1 + "8MT0_03_que_20180525.pdf", M: X1 + "8MT0_03_rms_20180815.pdf", E: X1 + "8MT0_03_pef_20180815.pdf" },
+  songs: ["The Beach Boys|Wouldn't It Be Nice|1966", "Billie Holiday|So Easy to Love|1952", "Carpenters|Happy|1975", "Elton John vs Pnau|Sad|2012", "Prince|When Doves Cry|1984", "CJ Bomb|When Doves Cry|"],
+  q: ["1|2|4|ai 1 fx Guitar reverb type; aii 1 fx How the reverb was made; aiii 1 mix Guitar pan position; b 2 rec Drum recording and mix; ci 1 rec Lead vocal technique; cii 1 rec Doing it digitally; d 3 rec Problems with bouncing down",
+      "2|4|5|a 1 era Recording year; b 1 mix Making mono feel stereo; c 2 rec How the balance was achieved; d 4 cap A better capture today; e 2 cap Close-miking a trumpet",
+      "3|5|6|a 2 mix Drum panning; b 4 mix Differences between two guitars; c 4 aud Routing vocals to one channel",
+      "4|6|8|a 1 mix Bass filter type; b 5 aud Choosing samples; c 2 aud Evidence of a sampled bass; d 6 ess Analyse the intro",
+      "5|8|10|5 16 era Compare both versions"] },
+"2018-4": { when: "June 2018", bpm: 106, first: "drums.wav", urls: { Q: X1 + "58499-GCE-AS-Music-Technology-QP-8MT004-Jun-2018.pdf", M: X1 + "8MT0_04_rms_20180815.pdf", E: X1 + "8MT0_04_pef_20180815.pdf", R: X1 + "58499-GCE-AS-Music-Technology-RB-8MT0-04-Jun-2018.pdf", A: X1 + "8MT0-04-2018-AUDIO-QP-v402.zip", B: X1 + "8mt004-2018-audio-v6.zip" },
+  names: ["Drums", "Bass", "Vocals", "Keyboard", "Effects and mix", "Essay: mic set-up for a female vocalist"],
+  q: ["1|2|4|ai 2 aud How sampled drums work; aii 2 aud Samples against a real kit; aiii 3 aud Sampler settings; #b 3 stem Fix the drum timing",
+      "2|3|5|#a 3 stem Match the bass sound; #b 3 stem Fix the bass rhythm; ci 2 aud Velocity and feel; cii 1 aud Another human touch; #d 3 stem Fix the velocities; e 2 mix EQ for a bright attack",
+      "3|5|7|#a 4 stem Remove noise from the vocal; #b 3 stem Match the vocal EQ; ci 2 aud Name the first connector; cii 2 aud Uses for it; di 1 aud Name the second connector; dii 3 aud How balanced cables cut noise; diii 2 aud Sources of cable noise",
+      "4|7|9|ai 2 snd What LFO stands for; aii 1 fx What tremolo changes; bi 2 fx Rotary speaker speed changes; bii 2 cap Noise when miking the speaker; biii 2 fx Distorting an organ",
+      "5|9|10|#a 3 stem Compress the vocal; #b 3 stem Delay on one word; #c 3 stem Vocal reverb; #d 3 stem Keyboard tremolo; #e 3 stem Level balance; #f 3 stem Final stereo mix",
+      "6|10|13|6 16 ess Evaluate the vocal recording set-up"] },
+"2019-3": { when: "June 2019", urls: { Q: X1 + "8MT0_03_que_20190518.pdf", M: X1 + "8MT0_03_rms_20190815.pdf", E: X1 + "8MT0_03_pef_20190815.pdf", A: X1 + "Audio%20CD%20-%208MT0%20Paper%203%20-%20June%202019.zip" },
+  songs: ["Pulp|Common People|1995", "Alicia Keys|Karma|2003", "Cat Stevens|Matthew & Son|1966", "Ilan Bluestone|Scars|", "Harry James and His Orchestra|On a Little Street in Singapore|1939", "Manhattan Transfer|On a Little Street in Singapore|1978"],
+  q: ["1|2|4|ai 1 fx String synth effect; aii 1 fx Vocal effect; b 1 mix Guitar pan position; c 1 rec Vocal recording technique; d 2 aud Staying in time as the tempo rises; e 1 mix Keeping the volume even; f 1 rec Recorder used in 1995; g 2 mix Separating the guitars",
+      "2|4|6|a 1 aud Quantise value; b 2 aud Evidence of a sampled violin; c 2 mix Stereo in verse and chorus; d 1 mix Backing vocal balance; e 4 gen Variety in the drums",
+      "3|5|8|ai 1 fx Piano delay type; aii 3 cap Close-miking an upright piano; bi 1 mix Vocal EQ against today; bii 1 fx Ambience change; c 1 mix Cause of a flaw in the mix; d 3 rec Bouncing down",
+      "4|7|10|a 2 mix White noise filtering; b 3 fx Lead synth delay; c 3 gen Sequenced drums; d 6 ess Analyse a short section",
+      "5|9|12|5 16 era Compare both versions"] },
+"2019-4": { when: "June 2019", bpm: 96, first: "bass.wav", urls: { Q: X1 + "8MT0_04_que_20190522.pdf", M: X1 + "8MT0_04_rms_20190815.pdf", E: X1 + "8MT0_04_pef_20190815.pdf", R: X1 + "58505%20RB%20GCE%20AS%20Music%20Technology%208MT0%2004%20Jun-20191.pdf", A: X1 + "8MT0%2004%202019%20QP%20audio%20files%20v4.zip", B: X1 + "8MT0%2004%202019%20MS%20audio%20files%20v4.zip" },
+  names: ["Bass", "Drums", "Vocals", "Keyboards", "Effects and mix", "Essay: processing a soft male vocal"],
+  q: ["1|2|4|ai 1 snd Identify the unwanted sound; aii 2 cap What might have caused it; #b 3 stem Repair the bass note",
+      "2|4|5|a 3 gen Name the drums; #b 7 stem Assign the drum sounds; c 1 aud Quantise value of a roll; #d 2 stem Edit one bar of drums; ei 2 aud What analogue means; eii 2 aud The accent control; eiii 3 rec Drum machine against plug-in",
+      "3|7|7|a 1 fx Vocal effect; #b 3 stem High pass filter on one phrase; c 3 stem Why crossfades matter; #d 3 stem Copy and paste a vocal phrase",
+      "4|8|8|ai 1 rec Name the second keyboard; aii 2 mix Keyboard pan positions; b 1 snd Synth technique; c 4 mix Filtering on the pad; d 3 aud Pitch mapping; e 3 fx Muted guitar delay",
+      "5|10|9|#a 3 stem Vocal reverb; #b 3 stem Pan the keyboards; #c 3 stem Correct the bass EQ; #d 3 stem Keyboard delay; #e 3 stem Level balance; #f 3 stem Final stereo mix",
+      "6|11|12|6 16 ess Evaluate the vocal processing"] },
+"2022-3": { when: "June 2022", urls: { Q: X1 + "8mt0-03-que-20220526.pdf", M: X1 + "8mt0-03-rms-20220818.pdf", E: X1 + "8mt0-03-pef-20220818.pdf", A: X3 + "audio-8mt0-03-june-2022.zip" },
+  songs: ["Pet Shop Boys ft. Dusty Springfield|What Have I Done to Deserve This?|1987", "Billy Eckstine & Earl Hines|Skylark|1942", "Pink Floyd|Bike|1967", "Gerry Rafferty|Baker Street|1978", "Owl City|Fireflies|2009", "Owl City|Fireflies (Sanna & Pitron Remix)|2011"],
+  q: ["1|2|4|ai 1 fx Drum reverb type; aii 1 aud Quantise value; aiii 1 gen Change in the drum pattern; aiv 1 mix Kick drum EQ; b 1 mix Separating the two vocals; ci 1 mix Change to the spoken vocal; cii 1 mix Reason for the change; d 1 fx Ambience change; e 1 mix Controlling dynamic range; f 1 mix How the fade out was done",
+      "2|4|6|ai 2 rec Frequency response in 1942; aii 1 mix Improving it now; b 4 rec Problems with one mic direct to tape; c 2 cap A flute problem and its solution; d 1 rec Fault at the end",
+      "3|6|8|a 2 fx Vocal delay; b 2 mix Two pianos in the stereo field; ci 1 snd Synth waveform; cii 1 rec Synth type in 1967; d 4 rec Making the outro in 1967",
+      "4|8|10|a 1 snd How the vibrato is made; bi 1 mix Change to the lead vocal; bii 1 mix Its effect on the mix; ci 4 cap Close-miking a saxophone; cii 1 cap A problem with that; d 6 ess Analyse a short section",
+      "5|10|13|5 16 era Evaluate both versions"] },
+"2022-4": { when: "June 2022", bpm: 128, first: "drums.wav", urls: { Q: X1 + "8mt0-41-que-20220607.pdf", M: X1 + "8mt0-41-rms-20220818.pdf", E: X1 + "8mt0-41-pef-20220818.pdf", A: X3 + "8mt0-04-question-paper-audio-2022.zip", B: X1 + "2206-8mt0-41-ms-audio-stage-8.zip" },
+  names: ["Drums", "Keyboard", "Vocals", "Bass", "Effects and mix", "Essay: a studio control room"],
+  q: ["1|2|4|ai 1 aud Quantise value; aii 1 gen Style for this pattern; #b 4 stem Repair a bar of drums; ci 1 fx Clap reverb type; cii 2 mix Filter on the delay; ~d 4 aud Drums on the piano roll",
+      "2|4|6|ai 1 snd Waveform; aii 1 snd Number of oscillators; #b 4 stem Match the keyboard sound; #c 3 stem Volume automation; di 2 fx Why use chorus; dii 2 fx The rate control",
+      "3|6|8|a 1 aud Editing technique; #b 3 stem Recreate the stutter; c 3 fx What a bit-crusher does; #d 4 stem Add a bit-crusher; ei 4 mix Read an EQ graph; eii 2 mix Name the filter; eiii 2 snd Why the axis runs 20 Hz to 20 kHz",
+      "4|8|9|a 1 snd Technique on the last note; bi 3 mix Why bass is centred; bii 1 mix Another centred instrument",
+      "5|9|10|#a 3 stem Snare reverb; #b 6 stem Rebuild a clean vocal line; #c 3 stem Vocal delay; #d 3 stem Level balance; #e 3 stem Final stereo mix",
+      "6|10|13|6 16 ess Evaluate the monitoring and room"] },
+"2023-3": { when: "June 2023", locked: true, urls: { Q: X1 + "8mt0-03-que-20230518.pdf", M: X1 + "8mt0-03-rms-20230817.pdf", E: X1 + "8mt0-03-pef-20230817.pdf" },
+  songs: ["The Lemon Pipers|Green Tambourine|1967", "Ne-Yo|Miss Independent|2008", "Glenn Miller & His Orchestra|Pennsylvania 6-5000|1940", "The Elton John Band|Philadelphia Freedom|1975", "Tom Waits|What Keeps Mankind Alive|1985", "Pet Shop Boys|What Keeps Mankind Alive|1993"],
+  q: ["1|2|6|ai 1 fx Vocal delay type; aii 1 fx How a later delay differs; bi 1 fx Tambourine ambience; bii 1 cap How it was captured; c 3 mix Pan positions; d 3 rec Bouncing down",
+      "2|4|7|a 3 mix Vocal production; b 2 snd Filter sweep; c 1 gen Thinning the drums; d 3 fx Lead vocal delay; e 1 mix High perceived volume",
+      "3|5|8|a 4 rec Problems with one mic direct to tape; b 6 cap Capturing the band today",
+      "4|6|10|a 2 rec How a Fender Rhodes works; bi 2 aud Keeping two recordings in time; bii 3 cap Recording band and orchestra apart; c 1 rec Backing vocal technique; d 6 ess Analyse a short section",
+      "5|8|13|5 16 era Evaluate both versions"] },
+"2023-4": { noFigure: true, when: "June 2023", locked: true, bpm: 85, first: "drums.wav", urls: { Q: X1 + "8mt0-41-que-20230526.pdf", M: X1 + "8mt0-41-rms-20230817.pdf", E: X1 + "8mt0-41-pef-20230817.pdf" },
+  names: ["Drums", "Keyboard and guitar", "Bass", "Vocals", "Effects and mix", "Essay: amp settings and mic for a clean guitar"],
+  q: ["1|2|6|a 2 mix Complete the filter sentence; #b 3 stem Filter out the kick; #c 3 stem Phaser on the cymbal; d 1 aud Read the piano roll",
+      "2|4|7|ai 1 aud About the DI box; aii 2 aud The ground lift switch; aiii 4 aud Why a balanced output helps; aiv 2 aud Balanced connectors; b 4 cap Improving a DI guitar",
+      "3|6|9|#a 4 stem Match the synth bass; bi 2 snd Other waveforms; bii 2 snd Why analogue synths drift; #c 3 stem Slide between two notes; #d 2 stem Fix the bass rhythm",
+      "4|7|11|ai 1 fx Delay time; aii 2 fx Plug-in against hardware; #b 3 stem Add a matching delay; ci 2 mix Why the vocal needs compression; cii 2 mix Problems with compression; ~di 2 mix Set the compressor dials; ~dii 2 mix Draw two ratios; ~diii 1 mix Label limiting",
+      "5|10|14|#a 3 stem Double tracked vocal; #b 3 stem Compress the vocal; #c 2 stem Pan the repeats; #d 3 stem Reverb on two parts; #e 3 stem Level balance; #f 1 stem Remove noise at the end; #g 3 stem Final stereo mix",
+      "6|12|17|6 16 ess Evaluate the amp settings and mic"] },
+"2024-3": { when: "June 2024", locked: true, urls: { Q: X1 + "8mt0-03-que-20240516.pdf", M: X1 + "8mt0-03-rms-20240815.pdf" },
+  songs: ["Philip Oakey & Giorgio Moroder|Together in Electric Dreams|1984", "The Moody Blues|The Best Way to Travel|1968", "Jack Teagarden and His Orchestra|Beale Street Blues|1939", "Andrew Gold|Lonely Boy|1976", "Ed Sheeran|Shape of You|2017", "Groove da Praia|Shape of You (Reggae Version)|2017"],
+  q: ["1|2|6|ai 1 gen Identify the drum pattern; aii 1 gen Texture added to the drums; aiii 2 gen Adding variety to the drums; bi 2 snd Synth filtering; bii 1 snd What polyphonic means; c 2 mix Lead and backing vocals compared; d 1 fx Guitar effect",
+      "2|5|8|a 3 mix Master volume at the start and end; b 2 mix Organ panning; c 2 fx Delay; d 3 fx Reverb on the flute sound",
+      "3|6|9|a 3 cap Planning a one-mic mono recording; b 2 rec Piano recording quality; c 5 cap Recording a trumpet today",
+      "4|8|10|ai 1 mix Piano EQ; aii 1 fx Electric piano effect; aiii 1 cap Capturing the electric piano; bi 2 rec Double tracking; bii 1 rec Why it isn't used earlier; c 8 ess Analyse lead guitar and vocals",
+      "5|10|12|5 16 era Evaluate both versions"] },
+"2024-4": { when: "June 2024", locked: true, bpm: 75, first: "drums.wav", urls: { Q: X1 + "8mt0-41-que-20240524.pdf", M: X1 + "8mt0-41-rms-20240815.pdf" },
+  names: ["Drums", "Keyboard", "Bass", "Vocals", "Effects and mix", "Essay: an acoustic guitar session"],
+  q: ["1|2|6|ai 1 gen Identify the percussion; aii 1 aud Why not hard quantise; aiii 2 mix Why the ride is on the left; bi 1 gen Which drum is out of time; #bii 4 stem Repair a bar of drums",
+      "2|3|6|a 2 snd Filter and LFO sentence; bi 2 mix What LPF stands for; bii 4 mix Read a filter graph; ~biii 2 mix Mark the cut-off; #ci 1 stem Two sawtooth oscillators; #cii 1 stem Match the octave; #ciii 1 stem Match the detune; #civ 1 stem Match the filter; #d 3 stem Tremolo on four bars",
+      "3|5|8|a 3 aud Synth bass against electric bass; b 6 cap Recording a bass amp",
+      "4|6|9|ai 2 cap How the talking was picked up; aii 2 mix Why a gate won't work; #aiii 7 stem Repair the vocal; bi 2 cap How sibilance happens; bii 2 mix Reducing sibilance",
+      "5|8|10|#a 3 stem Vocal reverb; #b 3 stem Delay on a drum fill; #c 3 stem Gate the drums; #d 3 stem Recreate a snare fill; #e 3 stem Level balance; #f 3 stem Final stereo mix",
+      "6|10|13|6 16 ess Evaluate the recording set-up"] },
+"2025-3": { when: "June 2025", locked: true, urls: { Q: X1 + "8mt0-03-que-20250515.pdf", M: X1 + "8mt0-03-rms-20250814.pdf", E: X1 + "8mt0-03-pef-20250814.pdf" },
+  songs: ["The Weeknd|Save Your Tears|2020", "Napalm Death|Sacrificed|1987", "Sheb Wooley|The Purple People Eater|1958", "Anne-Marie & Aitch|Psycho|2022", "Eurythmics|Sweet Dreams (Are Made of This)|1983", "Marilyn Manson|Sweet Dreams (Are Made of This)|1995"],
+  q: ["1|2|7|a 1 aud Quantise value; b 3 gen Name three drum sounds; c 4 era 1980s features; d 1 rec A technique newer than the 1980s; e 1 fx Vocal reverb mix",
+      "2|4|8|a 1 gen Style; b 1 fx Bass effect; ci 1 gen High guitar sound; cii 2 gen How it was made; di 1 rec Noise at the end; dii 1 mix Reducing that noise; e 3 cap Capturing the electric guitar",
+      "3|6|9|a 4 cap Drum capture and mix; b 2 fx Vocal reverb; c 4 rec High-pitched vocal effect",
+      "4|8|10|a 1 aud Tempo; b 3 gen Making the drum track; ~c 2 mix Filter dials; d 8 ess Analyse the vocals",
+      "5|10|12|5 16 era Evaluate both versions"] },
+"2025-4": { noFigure: true, when: "June 2025", locked: true, bpm: 150, first: "bass.wav", urls: { Q: X1 + "8mt0-41-que-20250524.pdf", M: X1 + "8mt0-04-rms-20250814.pdf", E: X1 + "8mt0-04-pef-20250814.pdf" },
+  names: ["Bass", "Drums", "Guitar", "Vocals", "Effects and mix", "Essay: recording Freddie Mercury's vocal"],
+  q: ["1|2|7|ai 1 snd Identify the synth sound; aii 2 aud Plug-in instruments sentence; b 3 aud Advantages of a MIDI bass; ci 1 aud Editing technique; cii 2 aud Reason for the velocities",
+      "2|4|8|#a 6 stem Assign the drum sounds; b 4 aud Why drums get separate channels",
+      "3|6|9|ai 1 cap Cause of the noise; #aii 3 stem Remove the noise; #aiii 3 stem Fade the last note; bi 1 cap Mic against DI; bii 1 cap Why a dynamic mic; biii 1 cap Cardioid direction; biv 2 fx Making slight overdrive",
+      "4|8|10|ai 1 fx Delay note length; aii 1 fx Delay time in ms; bi 2 mix What a gate does; bii 1 mix Why the spill comes and goes; #biii 4 stem Remove the spill; ci 1 rec Stacked vocal technique; cii 5 cap Monitoring for the singer; ~di 2 cap Place four singers; dii 2 cap Allowing for a tall singer",
+      "5|11|13|#a 3 stem Automated panning; #b 3 stem Guitar flanger; #c 3 stem Vocal delay; #d 3 stem Filter the bass; #e 3 stem Level balance; #f 3 stem Final stereo mix",
+      "6|12|16|6 16 ess Evaluate the vocal recording"] },
+};
+for (const [k, x] of Object.entries(EXAMS)) {
+  x.k = k; x.y = +k.slice(0, 4); x.c = +k.slice(5); x.mins = PAPERS[x.c].mins;
+  if (x.songs) x.songs = x.songs.map(s => { const [artist, title, year] = s.split("|"); return { artist, title, year }; });
+  x.q = x.q.map(l => {
+    const [n, qp, ms, ps] = l.split("|");
+    const parts = ps.split(/;\s*/).map(p => { const m = p.match(/^([~#]?)(\w+) (\d+) (\w+) (.+)$/); return { id: m[2], kind: { "~": "draw", "#": "daw" }[m[1]] || "", m: +m[3], t: m[4], label: m[5] }; });
+    const tracks = x.c === 3 ? (+n < 5 ? [+n] : [5, 6]) : [];
+    return { n: +n, qp: +qp, ms: +ms, parts, tracks, m: parts.reduce((a, p) => a + p.m, 0),
+      name: x.c === 4 ? x.names[n - 1] : tracks.map(t => `${x.songs[t - 1].artist}: ${x.songs[t - 1].title}`).join(" and ") };
+  });
+}
+/* "aii" -> "(a)(ii)"; whole-question parts have no letter */
+const partName = id => /^\d+$/.test(id) ? "" : id.replace(/^\d/, "").replace(/^([a-h])([ivx]*)$/, (_, a, b) => `(${a})${b ? `(${b})` : ""}`);
