@@ -21,3 +21,5 @@ Papers, mark schemes and recordings belong to Pearson and the artists, so they'r
 Run it locally with `node serve.mjs`, then open http://localhost:5830.
 
 Questions and notes are original. Not affiliated with Pearson.
+
+On the Mac that has the packs folder next to this one, `node serve.mjs` also offers the packs, and the app loads them by itself at http://localhost:5830.

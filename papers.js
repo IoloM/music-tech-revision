@@ -78,6 +78,26 @@ async function addFiles(list, only, say) {
   return { n, added, unknown, full };
 }
 
+/* On the Mac that holds the packs (the local server), load new or changed ones without being asked. */
+let packMsg = "";
+const packSay = t => { packMsg = t; const e = $("#packmsg"); if (e) { e.textContent = t; e.hidden = !t; } };
+async function autoPacks() {
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
+  let list, seen = {}; try { const r = await fetch("packs/index.json"); if (!r.ok) return; list = await r.json(); } catch { return; }
+  try { seen = JSON.parse(localStorage.getItem("mt9.packs")) || {}; } catch { }
+  const todo = list.filter(p => seen[p.name] !== p.v); if (!todo.length) return;
+  try {
+    for (const [i, p] of todo.entries()) {
+      packSay(`Loading your papers and songs: ${i + 1} of ${todo.length}…`);
+      const r = await fetch("packs/" + encodeURIComponent(p.name)); if (!r.ok) throw 0;
+      await addFiles([new File([await r.blob()], p.name)], null, () => { });
+      seen[p.name] = p.v; localStorage.setItem("mt9.packs", JSON.stringify(seen));
+      if (route().name === "papers" && !document.activeElement?.closest("form")) render(false);
+    }
+    packSay(""); toast("All papers and songs are ready"); if (["papers", "paper"].includes(route().name)) render(false);
+  } catch { packSay("Some papers didn't load. Refresh the page to try again."); }
+}
+
 /* ───────── PDF pane ───────── */
 let pdfLib = null, pdfWorker = null; const docs = {}; let zoom = 1, paneTok = 0;
 const getLib = () => pdfLib || (pdfLib = import("./vendor/pdf.min.mjs").then(m => { m.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", document.baseURI).href; pdfWorker = new m.PDFWorker(); return m; }).catch(e => { pdfLib = null; throw e; }));
@@ -142,7 +162,7 @@ function viewPapers() {
   const best = {}; log.filter(p => paperMax(p) === PAPERS[p.c].max).forEach(p => { const k = `${p.y}-${p.c}`; best[k] = Math.max(best[k] || 0, p.mark); });
   const cell = k => { const x = EXAMS[k], a = att(k), busy = a && a.state !== "done"; return `<a class="sitting" href="#/paper/${k}"><b>Component ${x.c}</b><span>${busy ? `In progress, ${Math.round(a.s / 60)} min` : best[k] !== undefined ? `Best ${best[k]}/${PAPERS[x.c].max}` : "Not done yet"}</span><small>${readyText(x)}</small></a>`; };
   return `<h1>Past papers</h1><p class="lead">Every public AS paper (8MT0), 2018 to 2025. Sit one against the clock, or pick out single questions.</p>
-  <section class="card"><h2>Your paper files</h2><p class="gap">Choose the pack files (one for each year), Pearson's own zips, or MP3s. They stay on this device and work offline.</p><div class="row">${addBtn("", "Add files", !pfiles.size)}${pfiles.size ? `<button class="btn bare" data-act="clearfiles">Remove all files</button>` : ""}</div><p id="addmsg" role="status" class="gap" hidden></p></section>
+  <section class="card"><h2>Your paper files</h2><p id="packmsg" role="status" class="gap" ${packMsg ? "" : "hidden"}>${packMsg}</p><p class="gap">Choose the pack files (one for each year), Pearson's own zips, or MP3s. They stay on this device and work offline.</p><div class="row">${addBtn("", "Add files", !pfiles.size)}${pfiles.size ? `<button class="btn bare" data-act="clearfiles">Remove all files</button>` : ""}</div><p id="addmsg" role="status" class="gap" hidden></p></section>
   ${[2025, 2024, 2023, 2022, 2019, 2018].map(y => `<section class="year"><h2>${EXAMS[y + "-3"].when}</h2><div class="sittings">${cell(y + "-3")}${cell(y + "-4")}</div></section>`).join("")}
   <details class="card"><summary>2026 papers, and missing audio</summary><p class="gap">Pearson keeps the 2026 papers and the 2023–2025 audio behind a teacher login, so ask your teacher for those. It published no AS papers for 2020 or 2021. Schools often save the newest paper for a mock. Their zips load here with Add files.</p></details>
   <details class="card" ${log.length ? "" : ""}><summary>Log a paper you did somewhere else</summary><form class="gap" data-form="paper" novalidate><div class="form"><label>Component<select name="c">${[3, 4].map(c => `<option value="${c}" ${PF.c === c ? "selected" : ""}>${c}: ${PAPERS[c].title}</option>`).join("")}</select></label>
