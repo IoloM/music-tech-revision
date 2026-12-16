@@ -84,7 +84,7 @@ function summary(s) {
   const rows = w.ids.map(id => { const t = s.topics[id]; return { id, mins: w.out[id], qs: t.n, acc: t.max ? pct(t.got, t.max) : allTime(id).acc, scored: t.max > 0 }; });
   const listed = rows.filter(r => r.acc !== null), unscored = rows.filter(r => r.acc === null);
   const weak = listed.filter(r => r.scored && r.acc < 100).sort((a, b) => a.acc - b.acc).slice(0, 2).map(r => T[r.id].label);
-  const minutes = w.total + s.papers.reduce((a, p) => a + p.mins, 0);
+  const minutes = w.total + s.papers.reduce((a, p) => a + p.mins - (p.pre || 0), 0);   // pre: minutes an earlier session already counted
   const text = ["IOLO MUSIC TECH SUMMARY v1", `date: ${s.date}`, `session_minutes: ${minutes}`, "papers:",
     ...s.papers.map(p => `- C${p.c} ${p.y} | mins:${p.mins} | mark:${p.mark}/${paperMax(p)}`), "topics:",
     ...listed.map(r => `- ${T[r.id].label} | mins:${r.mins} | qs:${r.qs} | acc:${r.acc}`),
@@ -267,7 +267,7 @@ function viewSession() {
   const s = S.sess, live = hasWork(s), x = live ? summary(s) : null;
   const again = live && s.copied, newer = again && s.changed > s.copied + 1500;
   return `<h1>Session</h1>${live ? `<p class="lead">Started ${nice(s.date)} at ${new Date(s.start).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. The clock pauses when you leave this tab or stop for 5 minutes.</p>
-  <section class="card"><h2>What you did</h2><div class="scroll"><table><tr><th>Topic</th><th class="n">Minutes</th><th class="n">Questions</th><th class="n">Accuracy</th></tr>${x.rows.map(r => `<tr><td>${shortName(r.id)}</td><td class="n"><input type="number" min="0" max="600" value="${r.mins}" data-mins="${r.id}" aria-label="Minutes on ${esc(shortName(r.id))}"></td><td class="n">${r.qs}</td><td class="n">${r.scored ? r.acc + "%" : "–"}</td></tr>`).join("")}${s.papers.map((p, i) => `<tr><td>C${p.c} ${p.y} <button class="btn bare" data-act="delpaper" data-i="${i}" aria-label="Remove C${p.c} ${p.y}">Remove</button></td><td class="n">${p.mins}</td><td class="n">–</td><td class="n">${p.mark}/${PAPERS[p.c].max}</td></tr>`).join("")}</table></div><p class="dimt gap">Change the minutes if you worked away from the screen.</p></section>
+  <section class="card"><h2>What you did</h2><div class="scroll"><table><tr><th>Topic</th><th class="n">Minutes</th><th class="n">Questions</th><th class="n">Accuracy</th></tr>${x.rows.map(r => `<tr><td>${shortName(r.id)}</td><td class="n"><input type="number" min="0" max="600" value="${r.mins}" data-mins="${r.id}" aria-label="Minutes on ${esc(shortName(r.id))}"></td><td class="n">${r.qs}</td><td class="n">${r.scored ? r.acc + "%" : "–"}</td></tr>`).join("")}${s.papers.map((p, i) => `<tr><td>C${p.c} ${p.y} <button class="btn bare" data-act="delpaper" data-i="${i}" aria-label="Remove C${p.c} ${p.y}">Remove</button></td><td class="n">${p.mins}</td><td class="n">–</td><td class="n">${p.mark}/${paperMax(p)}</td></tr>`).join("")}</table></div><p class="dimt gap">Change the minutes if you worked away from the screen.</p></section>
   <section class="card"><h2>Summary for the planner</h2>
   ${x.unscored.length ? `<div class="note"><p>${x.unscored.map(r => shortName(r.id)).join(", ")}: not in the summary yet, because you haven't answered any questions on ${x.unscored.length === 1 ? "it" : "them"} and the planner needs an accuracy.</p><button class="btn" data-act="five" data-t="${x.unscored.map(r => r.id).join()}">Answer 5 quick questions</button></div>` : ""}
   ${again ? `<div class="note"><p>${newer ? "You've done more since you copied this. Pasting it again would add the earlier minutes to your planner twice." : "Copied. Finish this session so the next summary starts from zero. Pasting the same work twice counts it twice in your planner."}</p></div>` : ""}
@@ -383,6 +383,6 @@ document.addEventListener("submit", async e => {
 /* Enter in a gap checks the answer */
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-gap]") && !e.target.disabled) { e.preventDefault(); checkQ(); } });
 
-rollover(); render(false);
+rollover(); countOldSets(); render(false);
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => { });
 autoPacks();

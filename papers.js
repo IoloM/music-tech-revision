@@ -160,7 +160,7 @@ function readyText(x) {
 function viewPapers() {
   const log = everySession().flatMap(s => s.papers.map(p => ({ ...p, date: s.date }))).reverse(), yr = new Date().getFullYear(), years = []; for (let y = yr; y >= 2018; y--) years.push(y);
   const best = {}; log.filter(p => paperMax(p) === PAPERS[p.c].max).forEach(p => { const k = `${p.y}-${p.c}`; best[k] = Math.max(best[k] || 0, p.mark); });
-  const cell = k => { const x = EXAMS[k], a = att(k), busy = a && a.state !== "done"; return `<a class="sitting" href="#/paper/${k}"><b>Component ${x.c}</b><span>${busy ? `In progress, ${Math.round(a.s / 60)} min` : best[k] !== undefined ? `Best ${best[k]}/${PAPERS[x.c].max}` : "Not done yet"}</span><small>${readyText(x)}</small></a>`; };
+  const cell = k => { const x = EXAMS[k], a = att(k), busy = a && a.state !== "done", dn = x.q.filter(q => singleDone(x, q)).length; return `<a class="sitting" href="#/paper/${k}"><b>Component ${x.c}</b><span>${best[k] !== undefined ? `Best ${best[k]}/${PAPERS[x.c].max}${busy && a.s >= 60 ? ", another try in progress" : ""}` : busy && (a.s >= 60 || !dn) ? `In progress, ${Math.round(a.s / 60)} min` : dn ? `${dn} of ${x.q.length} questions done` : "Not done yet"}</span><small>${readyText(x)}</small></a>`; };
   return `<h1>Past papers</h1><p class="lead">Every public AS paper (8MT0), 2018 to 2025. Sit one against the clock, or pick out single questions.</p>
   <section class="card"><h2>Your paper files</h2><p id="packmsg" role="status" class="gap" ${packMsg ? "" : "hidden"}>${packMsg}</p><p class="gap">Choose the pack files (one for each year), Pearson's own zips, or MP3s. They stay on this device and work offline.</p><div class="row">${addBtn("", "Add files", !pfiles.size)}${pfiles.size ? `<button class="btn bare" data-act="clearfiles">Remove all files</button>` : ""}</div><p id="addmsg" role="status" class="gap" hidden></p></section>
   ${[2025, 2024, 2023, 2022, 2019, 2018].map(y => `<section class="year"><h2>${EXAMS[y + "-3"].when}</h2><div class="sittings">${cell(y + "-3")}${cell(y + "-4")}</div></section>`).join("")}
@@ -228,6 +228,29 @@ function afterSit() {
   $$("[data-save]").forEach(async l => { l.href = await fileURL(l.dataset.save); });
   $$("audio[data-file]").forEach(async l => { l.src = await fileURL(l.dataset.file).catch(() => ""); });
 }
+/* Every question of a paper done one at a time adds up to the whole paper. "Didn't do it" scores 0, as it would in the exam.
+   S.sets remembers which attempts have been counted, so a paper is only logged again when every question has been redone. */
+function singleDone(x, q) {
+  const a = att(`${x.k}-${q.n}`), s = a ? a.s : 0;
+  if (a && a.state === "done") return { id: a.at, at: a.at, s, mark: q.parts.reduce((n, p) => n + (+a.got[pid(q, p)] || 0), 0) };
+  /* reopened since it was marked: use the saved marks, unless they could have come from a logged whole paper */
+  if (everySession().some(h => h.papers.some(p => p.c === x.c && p.y === x.y))) return null;
+  const r = q.parts.map(p => S.q[`PP:${x.k}:${pid(q, p)}`]).filter(Boolean); if (!r.length) return null;
+  const at = Math.max(...r.map(v => v.at)); return { id: "m" + at, at, s: 0, mark: r.reduce((n, v) => n + v.got, 0) };
+}
+function countSet(k) {
+  const x = EXAMS[k], ds = x.q.map(q => singleDone(x, q)); if (ds.some(d => !d)) return null;
+  const sets = S.sets || (S.sets = {}), old = sets[k] || []; if (ds.some(d => old.includes(d.id))) return null;
+  rollover(); const s = sess(), max = PAPERS[x.c].max, mark = ds.reduce((n, d) => n + d.mark, 0), secs = ds.reduce((n, d) => n + d.s, 0); let before = 0;
+  ds.forEach((d, i) => {
+    if (d.at < s.start) before += d.s;        // already counted in an earlier session
+    else { const r = s.topics[x.q[i].parts[0].t]; if (r) r.s -= Math.min(r.s, d.s); }   // move the time from the topic to the paper
+  });
+  const mins = Math.max(1, Math.round(secs / 60)); sets[k] = ds.map(d => d.id);
+  s.papers.push({ c: x.c, y: x.y, mark, mins, max, pre: Math.min(mins, Math.round(before / 60)) }); touch(s); save(); return { mark, max };
+}
+/* papers finished this way before the app counted them */
+function countOldSets() { const n = Object.keys(EXAMS).filter(k => countSet(k)); if (n.length) setTimeout(() => toast(`${n.map(k => `C${k.slice(5)} ${k.slice(0, 4)}`).join(", ")} logged as a whole paper`), 300); }
 const PA = {
   goq(b) { att(route().arg).qn = +b.dataset.n; save(); render(); },
   one(b) { const k = b.dataset.k; if (att(k) && att(k).state === "done") { startAttempt(k); save(); } },
@@ -247,7 +270,7 @@ const PA = {
     const mins = c.whole ? clampInt($("#xmins").value, 1, 600) : 0; if (mins === null) { e.textContent = "Enter the minutes, from 1 to 600."; return; }
     rollover(); allParts(c).forEach(({ p, id }) => { if (a.got[id] !== "skip") record(p.t, `PP:${c.x.k}:${id}`, a.got[id], p.m); });
     if (c.whole) { const s = sess(); s.papers.push({ c: c.x.c, y: c.x.y, mark: t.got, mins, max: PAPERS[c.x.c].max }); touch(s); }
-    a.state = "done"; a.mins = mins; save(); render(); toast(c.whole ? `C${c.x.c} ${c.x.y} logged` : "Marks saved");
+    a.state = "done"; a.mins = mins; save(); const set = c.whole ? null : countSet(c.x.k); render(); toast(c.whole ? `C${c.x.c} ${c.x.y} logged` : set ? `That's the whole paper: ${set.mark}/${set.max} logged` : "Marks saved");
   },
   zeros() { const c = cur(), a = att(c.key); allParts(c).forEach(({ id }) => { if (a.got[id] === undefined) a.got[id] = 0; }); save(); render(false); },
   async clearfiles() { if (!confirm("Remove all the papers and audio from this app? Your own copies, scores and answers aren't affected.")) return; await PDB.run("readwrite", s => s.clear()); pfiles.clear(); Object.keys(purls).forEach(k => { URL.revokeObjectURL(purls[k]); delete purls[k]; }); Object.keys(docs).forEach(k => delete docs[k]); render(false); },
