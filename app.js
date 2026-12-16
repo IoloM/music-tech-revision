@@ -378,6 +378,11 @@ document.addEventListener("submit", async e => {
     if (mark === null || mins === null) { $("#perr").textContent = mark === null ? `Enter a mark from 0 to ${PAPERS[c].max}.` : "Enter the minutes, from 1 to 600."; (mark === null ? f.mark : f.mins).focus(); return; }
     rollover(); const s = sess(); s.papers.push({ c, y, mark, mins, max: PAPERS[c].max }); touch(s); save(); Object.assign(PF, { c, y }); render(false); toast(`C${c} ${y} logged`);
   }
+  if (k === "cw") {
+    const raw = [f.c1.value.trim(), f.c2.value.trim()], v = raw.map(r => clampInt(r, 0, 60));
+    if (raw.every(r => !r)) delete S.cw; else if (v.some(n => n === null)) { $("#cwerr").textContent = "Enter both marks, from 0 to 60."; return; } else S.cw = v;
+    save(); render(false); toast(S.cw ? "Coursework marks saved" : "Coursework marks removed");
+  }
   if (k === "clip") { const c = clips.find(x => x.id === f.dataset.id); Object.assign(c, { title: f.title.value.trim() || c.title, artist: f.artist.value.trim(), year: clampInt(f.year.value, 1900, 2100) || "" }); await DB.run("readwrite", s => s.put(c)).catch(() => { }); clipSwap(); toast("Saved"); }
 });
 /* Enter in a gap checks the answer */
