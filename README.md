@@ -23,3 +23,7 @@ Run it locally with `node serve.mjs`, then open http://localhost:5830.
 Questions and notes are original. Not affiliated with Pearson.
 
 On the Mac that has the packs folder next to this one, `node serve.mjs` also offers the packs, and the app loads them by itself at http://localhost:5830.
+
+## Tests
+
+`node --test tests/run.test.mjs` checks the summary format, topic labels, question ids, grades and saved scores. Run it before every push. After adding questions, run it once with `UPDATE_IDS=1`.

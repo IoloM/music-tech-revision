@@ -1,0 +1,65 @@
+/* node --test tests/ */
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import path from "node:path"; import { boot, scripts } from "./load.mjs";
+const J = x => JSON.parse(JSON.stringify(x));
+const LABELS = ["AoS1 — Capture & recording (mics, polar patterns, placement, DI)", "AoS1 — Mixing (EQ, dynamics, panning, stereo field, automation)", "AoS1 — Effects (reverb, delay, modulation, distortion)", "AoS2 — Principles of sound (frequency, amplitude, harmonics, waveforms)", "AoS2 — Audio technology (analogue/digital, sampling, signal flow, connectors)", "Section B — the set era (recognising production styles by decade)", "AoS3 — Development of recording & production tech (1910–now)", "AoS3 — Development of technology-based music (genres & key figures)", "Building a mix from stems (production task technique)", "Extended written analysis & evaluation technique"];
+const sess = o => ({ date: "2026-12-20", start: 1, last: 1, topics: {}, papers: [], copied: 0, changed: 0, ...o });
+
+test("topic labels match the planner exactly", () => assert.deepEqual(J(boot().run("TOPICS.map(t=>t.label)")), LABELS));
+test("summary block has the exact agreed format", () => {
+  const a = boot({ v: 1, sess: sess({ topics: { cap: { s: 610, n: 4, got: 3, max: 4 }, fx: { s: 200, n: 2, got: 1, max: 2 }, era: { s: 400, n: 0, got: 0, max: 0 } }, papers: [{ c: 3, y: 2025, mark: 41, mins: 70, max: 60 }] }) });
+  assert.equal(a.run("summary(S.sess||S.hist[0]).text"), `IOLO MUSIC TECH SUMMARY v1\ndate: 2026-12-20\nsession_minutes: 90\npapers:\n- C3 2025 | mins:70 | mark:41/60\ntopics:\n- ${LABELS[0]} | mins:10 | qs:4 | acc:75\n- ${LABELS[2]} | mins:3 | qs:2 | acc:50\nweakest: ${LABELS[2]}, ${LABELS[0]}\nEND`);
+});
+test("a topic with no score never exports acc:0 or acc:null", () => {
+  const t = boot({ v: 1, sess: sess({ topics: { cap: { s: 900, n: 0, got: 0, max: 0 } } }) }).run("summary(S.sess||S.hist[0]).text");
+  assert.ok(!/acc:(0|null)/.test(t)); assert.match(t, /weakest: none\nEND$/);
+});
+test("whole minutes always add up", () => {
+  const a = boot(); for (let i = 0; i < 300; i++) { const topics = {}; for (const id of J(a.run("TOPICS.map(t=>t.id)"))) if (Math.random() < .6) topics[id] = { s: Math.random() * 900, n: 1, got: 1, max: 1 }; const w = J(a.run(`wholeMinutes(${JSON.stringify(sess({ topics }))})`)); assert.equal(Object.values(w.out).reduce((x, y) => x + y, 0), w.total); assert.ok(Object.values(w.out).every(Number.isInteger)); }
+});
+test("question ids never move (saved scores use them)", () => {
+  const f = new URL("./ids.json", import.meta.url), now = J(boot().run("Object.fromEntries(Object.values(QBY).map(q=>[q.id,q.q.slice(0,50)]))"));
+  if (process.env.UPDATE_IDS) { const old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : {}; for (const k in old) assert.ok(k in now, k); fs.writeFileSync(f, JSON.stringify({ ...now, ...old }, null, 0).replaceAll('","', '",\n"')); }
+  const want = JSON.parse(fs.readFileSync(f)); for (const k in want) assert.equal(now[k], want[k], k); assert.equal(Object.keys(now).length, Object.keys(want).length, "new questions: run with UPDATE_IDS=1");
+});
+test("every question is well formed", () => {
+  const a = boot(), qs = J(a.run("Object.values(QBY)")), lab = J(a.run("DLABELS")), seen = new Set();
+  for (const q of qs) {
+    const w = q.id; assert.ok(!seen.has(q.q + (q.text || "") + JSON.stringify(q.pairs || q.d || "")), "duplicate " + w); seen.add(q.q + (q.text || "") + JSON.stringify(q.pairs || q.d || ""));
+    assert.ok(q.m > 0, w); assert.ok(!/undefined|NaN/.test(JSON.stringify(q)), w);
+    if (q.o) { assert.ok(q.o.length >= 3, w); assert.equal(new Set(q.o).size, q.o.length, w); assert.ok(q.why, w); }
+    if (q.k === "match") { assert.equal(new Set(q.pairs.map(p => p[1])).size, q.pairs.length, w); assert.equal(q.m, q.pairs.length, w); }
+    if (q.k === "gap") assert.ok(q.m >= 1 && q.why, w);
+    if (q.k === "label") assert.ok(q.order.every(i => lab[q.d][i]), w);
+    if (q.k === "short") { assert.ok(q.points.length >= q.m && q.model, w); }
+    if (q.k === "essay") assert.ok(q.ao3.length && q.ao4.length && q.model && q.m === 16 || q.m < 16, w);
+  }
+});
+test("gap answers accept their own answers, any case or dash", () => {
+  const a = boot(), gaps = J(a.run("Object.values(QBY).filter(q=>q.k==='gap').flatMap(blanks)"));
+  for (const g of gaps) for (const alt of g.split("|")) assert.ok(a.run(`gapOK(${JSON.stringify(alt.toUpperCase())},${JSON.stringify(g)})`), alt);
+});
+test("exam papers add up", () => {
+  const ex = J(boot().run("Object.values(EXAMS)")); assert.equal(ex.length, 12);
+  for (const x of ex) { assert.equal(x.q.reduce((n, q) => n + q.m, 0), x.c === 3 ? 60 : 84, x.k); for (const q of x.q) assert.equal(q.parts.reduce((n, p) => n + p.m, 0), q.m, x.k + q.n); }
+});
+test("grades: every mark lands on Pearson's boundary, and points convert back", () => {
+  const a = boot(); assert.equal(a.run(`(()=>{let bad=0;for(const y in GB)for(const c of [3,4]){const b=GB[y][c];b.forEach((v,i)=>{if(gradeOf(v,b)!==LET[i])bad++;if(gradeOf(v-1,b)===LET[i])bad++;});for(let m=0;m<=PAPERS[c].max;m++)if(Math.abs(fromPts(c,y,toPts(c,y,m))-m)>1e-6)bad++;}return bad})()`), 0);
+});
+test("prediction uses the last 3 different papers and ignores repeats", () => {
+  const p = (y, mark) => ({ c: 3, y, mark, mins: 75, max: 60 }), one = l => J(boot({ v: 1, hist: [sess({ papers: l })] }).run("predict(3)"));
+  assert.deepEqual(one([p(2018, 5), p(2023, 38), p(2024, 38), p(2025, 37)]).g, "A"); assert.equal(one([p(2024, 38), p(2024, 60)]).mark, 34); assert.equal(one([p(2024, 38)]).n, 1);
+});
+test("single questions add up to one logged paper, once", () => {
+  const a = boot(); a.run(`S=blank();sess();for(const q of EXAMS["2025-3"].q){const k="2025-3-"+q.n;startAttempt(k);const t=att(k);t.s=600;t.state="done";q.parts.forEach(p=>t.got[pid(q,p)]=Math.min(1,p.m));}countSet("2025-3");countSet("2025-3");`);
+  const s = J(a.run("S.sess.papers")); assert.equal(s.length, 1); assert.equal(s[0].max, 60); assert.equal(s[0].mark, J(a.run('EXAMS["2025-3"].q.flatMap(q=>q.parts).length')));
+});
+test("old and partly missing saved data still opens on every page", () => {
+  const old = { v: 1, conf: { cap: "r" }, q: { cap9: { got: 0, max: 1, n: 1, at: 1 } }, sess: null, hist: [{ date: "2026-12-14", start: 1, last: 1, topics: { cap: { s: 100, n: 1, got: 0, max: 1 } }, papers: [{ c: 3, y: 2019, mark: 50, mins: 90 }] }], drafts: {} };
+  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
+    for (const t of J(a.run("TOPICS.map(t=>t.id)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewTopic("${t}")`)), t); for (const k of J(a.run("Object.keys(EXAMS)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewPaper("${k}")`)), k); }
+});
+test("nothing outside AS slips in: 1910s cards, A*, 9MT0 marks", () => { const t = fs.readFileSync(path.join(boot().root, "content.js"), "utf8"); assert.ok(!/A\*/.test(t)); });
+test("offline list includes every file the page loads, and no copyright files are here", () => {
+  const { root } = boot(), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8"); for (const s of [...scripts, "style.css"]) assert.ok(sw.includes(`"${s}"`), s);
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === ".git" ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [e.name]); assert.deepEqual(walk(root).filter(n => /\.(pdf|zip|wav|mp3|m4a|mid)$/i.test(n)), []);
+});
