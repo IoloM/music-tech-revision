@@ -44,7 +44,7 @@ function touch(s) { s.last = s.changed = Date.now(); }
 
 setInterval(() => {
   const now = Date.now(), dt = Math.min(2, (now - lastTick) / 1000); lastTick = now;
-  const playing = $$("audio").some(a => !a.paused);
+  const playing = EP.on || $$("audio").some(a => !a.paused);
   if (!curTopic || document.hidden || (now - lastInput > IDLE && !playing)) return;
   rollover();
   const s = sess(); tp(s, curTopic).s += dt; touch(s);
@@ -233,8 +233,10 @@ const loadClips = () => clipsReady || (clipsReady = DB.run("readonly", s => s.ge
 const clipURL = c => urls[c.id] || (urls[c.id] = URL.createObjectURL(c.blob));
 const clipName = c => esc(c.title) + (c.artist ? `, ${esc(c.artist)}` : "") + (c.year ? ` (${c.year})` : "");
 function viewListen() {
-  return `<h1>Listening</h1><p class="lead">Load your own tracks and answer Component 3 style questions about what you hear. Clips stay on this device and are never uploaded.</p>
-  <label class="btn main" style="cursor:pointer">Add audio files<input type="file" accept="audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac" multiple data-clipfile style="position:absolute;width:1px;height:1px;opacity:0"></label>
+  return `<h1>Listening</h1><p class="lead">Train your ears on single effects, then use them on real songs.</p>
+  <section class="card"><h2>Ear training</h2><p class="gap">Name the reverb, delay, EQ, compressor or waveform you hear. ${EARS.length} exercises, no files needed.</p><div class="row"><a class="btn main" href="#/ears">Choose an exercise</a><a class="btn" href="#/ears/mixed">Mixed 10</a></div></section>
+  <h2 style="margin-top:34px">Your own songs</h2><p class="lead">Load tracks and answer Component 3 style questions about them. They stay on this device and are never uploaded.</p>
+  <label class="btn" style="cursor:pointer">Add audio files<input type="file" accept="audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac" multiple data-clipfile style="position:absolute;width:1px;height:1px;opacity:0"></label>
   ${clips.length ? `<ul class="strips gap">${clips.map(c => `<li class="strip"><a class="name" href="#/clip/${c.id}"><b>${esc(c.title)}</b><small>${[c.artist, c.year].filter(Boolean).map(esc).join(", ") || "No details added"}</small></a><span></span><button class="btn bare" data-act="delclip" data-id="${c.id}">Remove</button><div class="row acts"><a class="btn" href="#/clip/${c.id}">Listen</a></div></li>`).join("")}</ul>`
       : `<p class="gap dimt">No clips yet. Good choices are a 1950s single, a mid-1960s stereo mix, a 1970s rock or disco track, an 1980s hit and something recent.</p>`}`;
 }
@@ -285,17 +287,18 @@ async function render(scroll = true) {
   if (["papers", "paper", "sit"].includes(r.name)) await loadPaperFiles();
   if (S.run && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
   if (r.name !== "clip") { cq = null; }
-  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
+  if (r.name !== "ears" || !r.arg) { if (EP.on) earStop(); Y = null; }
+  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
   setTopic(r);
   $("#main").classList.toggle("wide", r.name === "sit"); $("#main").innerHTML = v();
   if (r.name === "sit" && parseKey(r.arg)) afterSit();
-  const nav = { topic: "home", quiz: "practice", clip: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
+  const nav = { topic: "home", quiz: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
   $$("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   drawClock();
   if (scroll) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
 }
 function setTopic(r = route()) {
-  curTopic = r.name === "topic" && T[r.arg] ? r.arg : r.name === "quiz" && Z && Z.i < Z.items.length ? Z.items[Z.i].q.t : r.name === "clip" && cq ? (cq === "dec" ? "era" : clipQ().t) : r.name === "sit" && /-[1-6]$/.test((r.arg || "").slice(6)) && parseKey(r.arg) ? parseKey(r.arg).qs[0].parts[0].t : null;
+  curTopic = r.name === "topic" && T[r.arg] ? r.arg : r.name === "quiz" && Z && Z.i < Z.items.length ? Z.items[Z.i].q.t : r.name === "ears" && r.arg && Y && Y.e && Y.i < Y.n ? Y.e.t : r.name === "clip" && cq ? (cq === "dec" ? "era" : clipQ().t) : r.name === "sit" && /-[1-6]$/.test((r.arg || "").slice(6)) && parseKey(r.arg) ? parseKey(r.arg).qs[0].parts[0].t : null;
 }
 addEventListener("hashchange", () => { if (/^#c\d+$/.test(location.hash)) return; render(); });
 
@@ -329,7 +332,7 @@ const A = {
   delpaper(b) { S.sess.papers.splice(+b.dataset.i, 1); touch(S.sess); save(); render(false); },
   backup() { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = `music-tech-backup-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
 };
-Object.assign(A, PA);
+Object.assign(A, PA, EA);
 const curMax = () => cq ? clipQ().m : Z.items[Z.i].q.m;
 /* swap the question under the player without restarting the audio */
 function clipSwap() {
