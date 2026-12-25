@@ -1,11 +1,11 @@
 /* Browser check, run in a tab that has no real scores in it:  await import("/tests/crawl.js"); await crawl()
    Answers every question right and then wrong, opens every page, and lists anything that looks broken. */
-globalThis.crawl = async () => {
+globalThis.crawl = async (part = "all") => {      // part: right, wrong, pages or all, so they can run side by side
   if (hasWork(S.sess) || S.hist.length) return "This tab has saved work. Not touching it.";
-  const bad = [], errs = [], wait = ms => new Promise(r => setTimeout(r, ms)), look = w => { const h = $("#main").innerHTML, t = $("#main").innerText; if (/undefined|NaN|\[object|null/.test(t)) bad.push(w + ": " + (t.match(/.{0,40}(undefined|NaN|\[object|null).{0,40}/) || [""])[0]); if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(w + ": too wide " + document.documentElement.scrollWidth); if (h.length < 80) bad.push(w + ": empty"); $$("#main button,#main a,#main input,#main select,#main textarea").forEach(b => { if (!(b.innerText || b.getAttribute("aria-label") || b.closest("label") || b.title || "").toString().trim() && !(b.id && $(`label[for="${b.id}"]`))) bad.push(w + ": no name " + b.outerHTML.slice(0, 90)); }); };
+  const bad = [], errs = [], wait = ms => new Promise(r => setTimeout(r, ms)), look = w => { const h = $("#main").innerHTML, t = $("#main").innerText; if (/undefined|NaN|\[object|null/.test(t)) bad.push(w + ": " + (t.match(/.{0,40}(undefined|NaN|\[object|null).{0,40}/) || [""])[0]); if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(w + ": too wide " + document.documentElement.scrollWidth); if (h.length < 80) bad.push(w + ": empty"); $$("#main button,#main a,#main input,#main select,#main textarea").forEach(b => { if (!(b.textContent || b.getAttribute("aria-label") || b.closest("label") || b.title || "").toString().trim() && !(b.id && $(`label[for="${b.id}"]`))) bad.push(w + ": no name " + b.outerHTML.slice(0, 90)); }); };
   addEventListener("error", e => errs.push(e.message)); addEventListener("unhandledrejection", e => errs.push(String(e.reason)));
   const all = Object.values(QBY); let full = 0;
-  for (const right of [true, false]) {
+  for (const right of { right: [true], wrong: [false], pages: [], all: [true, false] }[part]) {
     Z = { title: "t", items: all.map(prep), i: 0, res: [], back: "" }; if (location.hash !== "#/quiz") { location.hash = "#/quiz"; await wait(150); } else render(false);
     for (const q of all) {
       const it = Z.items[Z.i]; look(q.id);
@@ -19,6 +19,6 @@ globalThis.crawl = async () => {
     look("result");
   }
   const hashes = ["", ...TOPICS.map(t => "topic/" + t.id), "practice", "listen", "ears", ...EARS.map(e => "ears/" + e.id), "papers", ...Object.keys(EXAMS).flatMap(k => ["paper/" + k]), "session", "mistakes", "essays", "nonsense", "topic/zzz", "paper/zzz", "sit/zzz", "ears/zzz"];
-  for (const h of hashes) { location.hash = "#/" + h; await wait(h.startsWith("ears/") ? 500 : 90); look("#/" + h); }
-  const text = summary(S.sess).text; S = blank(); save(); location.hash = "#/"; return { questions: full, of: all.length * 2, bad: bad.slice(0, 40), nbad: bad.length, errs, text };
+  if (part === "pages" || part === "all") for (const h of hashes) { location.hash = "#/" + h; await wait(h.startsWith("ears/") ? 500 : 90); look("#/" + h); }
+  const text = S.sess && part === "all" ? summary(S.sess).text : ""; S = blank(); save(); location.hash = "#/"; return { questions: full, of: all.length * { right: 1, wrong: 1, pages: 0, all: 2 }[part], bad: bad.slice(0, 40), nbad: bad.length, errs, text };
 };

@@ -204,3 +204,7 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 .pastq li>.btn{flex:none}.card .part p{margin-bottom:.4em}
 @media(max-width:860px){.strip.lostq .name{grid-column:auto}}
 @media(max-width:560px){.strip.lostq{grid-template-columns:minmax(0,1fr) auto}.strip.lostq .name{grid-column:1/-1}}
+/* essays */
+.figs{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px}.unit{margin:0;background:var(--well);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.unit figcaption{font:700 1rem var(--head);margin-bottom:8px}.unit>div{display:flex;flex-wrap:wrap;gap:8px 16px}.unit span{display:grid;justify-items:center;text-align:center;min-width:76px;font-size:.92rem}.unit svg{width:56px;height:56px}.unit circle{fill:var(--panel);stroke:var(--dim);stroke-width:2}.unit line{stroke:var(--desk);stroke-width:4;stroke-linecap:round}.unit small{color:var(--dim)}
+.set{max-width:560px}.set th{width:110px}
+.card .checks{list-style:none;padding:0;margin:8px 0}.checks li{display:grid;grid-template-columns:78px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);margin:0}.checks .yes b{color:var(--g)}.checks .todo b{color:var(--a)}

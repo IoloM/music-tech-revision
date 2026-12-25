@@ -55,7 +55,7 @@ test("single questions add up to one logged paper, once", () => {
 });
 test("old and partly missing saved data still opens on every page", () => {
   const old = { v: 1, conf: { cap: "r" }, q: { cap9: { got: 0, max: 1, n: 1, at: 1 } }, sess: null, hist: [{ date: "2026-12-14", start: 1, last: 1, topics: { cap: { s: 100, n: 1, got: 0, max: 1 } }, papers: [{ c: 3, y: 2019, mark: 50, mins: 90 }] }], drafts: {} };
-  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen','viewMistakes','viewEars']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
+  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen','viewMistakes','viewEssays','viewEars']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
     for (const t of J(a.run("TOPICS.map(t=>t.id)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewTopic("${t}")`)), t); for (const k of J(a.run("Object.keys(EXAMS)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewPaper("${k}")`)), k); }
 });
 test("nothing outside AS slips in: 1910s cards, A*, 9MT0 marks", () => { const t = fs.readFileSync(path.join(boot().root, "content.js"), "utf8"); assert.ok(!/A\*/.test(t)); });
@@ -70,4 +70,8 @@ test("gap marking accepts units, spacing and small slips, but not different answ
 });
 test("a damaged save is kept aside, and missing pieces are filled in", () => {
   const a = boot({ v: 1, q: null, hist: [null, sess({})], att: [], sess: { date: "2026-12-20" } }); assert.equal(a.run("S.hist.length"), 1); assert.equal(a.run("typeof S.q"), "object"); assert.ok(a.run("viewHome()").length > 100);
+});
+test("the writing check counts reasons, settings and vague words", () => {
+  const a = boot(), r = JSON.parse(a.run(`JSON.stringify(readEssay("The vocal has a plate reverb of 2 seconds because it fills the gaps, whereas the cover is dry.\\n\\nThe drums are panned to one side and this sounds clearer in the mix. At 1:42 there is a 1/4 note delay."))`));
+  assert.equal(r.paras, 2); assert.equal(r.sets, 3); assert.equal(r.links, 1); assert.equal(r.why, 1); assert.equal(r.vague.length, 2); assert.equal(r.bare.length, 1); assert.equal(a.run('essayCheck("too short",16,false)'), "");
 });

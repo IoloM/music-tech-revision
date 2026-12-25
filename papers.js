@@ -197,9 +197,10 @@ function partRow(c, a, q, p) {
   const how = p.kind === "draw" ? "Draw this one on paper." : p.kind === "daw" ? "Do this in Logic and bounce it." : "";
   if (a.state === "sit") return `<div class="part">${head}${how ? `<label class="chk"><input type="checkbox" data-did="${id}" ${ans ? "checked" : ""}>${how} Tick when it's done.</label>` : `<textarea data-ans="${id}" aria-label="Answer to ${partName(p.id) || q.n}" class="${long ? "long" : p.m < 3 ? "tiny" : ""}">${esc(ans)}</textarea>`}</div>`;
   const g = a.got[id], lock = a.state === "done";
-  return `<div class="part">${head}<div class="yours">${how ? (ans ? how.replace(/^Draw this one/, "You drew this one").replace(/^Do this in Logic and bounce it/, "You did this in Logic") : "You didn't tick this one as done.") : ans ? esc(ans) : "No answer"}</div>
+  return `<div class="part">${head}<div class="yours">${how ? (ans ? how.replace(/^Draw this one/, "You drew this one").replace(/^Do this in Logic and bounce it/, "You did this in Logic") : "You didn't tick this one as done.") : ans ? esc(ans) : "No answer"}</div>${long && ans && a.state === "mark" ? essayCheck(ans, p.m, x5(c.x, q)) : ""}
    ${lock ? `<p class="got">${g === "skip" ? "Not done" : `${g} out of ${p.m}`}</p>` : `<div class="marks" role="group" aria-label="Mark for ${partName(p.id) || q.n}">${p.m > 9 ? `<label>Mark out of ${p.m} <input type="number" min="0" max="${p.m}" inputmode="numeric" data-gotn="${id}" data-max="${p.m}" value="${typeof g === "number" ? g : ""}"></label>` : Array.from({ length: p.m + 1 }, (_, i) => `<button data-act="got" data-id="${id}" data-v="${i}" aria-pressed="${g === i}">${i}</button>`).join("")}${c.whole ? "" : `<button data-act="got" data-id="${id}" data-v="skip" aria-pressed="${g === "skip"}">Didn't do it</button>`}</div>`}</div>`;
 }
+const x5 = (x, q) => x.c === 3 && q.n === 5;
 const totals = (c, a) => { let got = 0, max = 0, left = 0; allParts(c).forEach(({ p, id }) => { const g = a.got[id]; if (g === undefined) left++; else if (g !== "skip") { got += g; max += p.m; } }); return { got, max, left }; };
 function viewSit(key) {
   const c = parseKey(key); if (!c) return viewPaper("");

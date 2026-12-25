@@ -140,7 +140,7 @@ function qBody(it) {
   if (q.k === "label") return `<div class="dia">${D[q.d](q.order)}</div><div class="pairs gap">${q.order.map((_, i) => `<div class="pair"><span><b class="ltr">${LETTERS[i]}</b></span>${sel(it.names, i, "Label " + LETTERS[i])}</div>`).join("")}</div>`;
   if (q.k === "gap") { let i = 0; return `<p class="gaptext">${q.text.replace(/\{\{.*?\}\}/g, () => `<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-gap="${i}" aria-label="Gap ${++i}">`)}</p>`; }
   const d = esc(S.drafts[q.id] || "");
-  return `<label><span class="dimt">${q.k === "essay" ? "Write it here, or on paper and then mark it" : "Your answer"}</span><textarea data-draft="${q.id}" class="${q.k === "essay" ? "long" : ""}">${d}</textarea></label>`;
+  return `<label><span class="dimt">${q.k === "essay" ? "Write it here, or on paper and then mark it" : "Your answer"}</span><textarea data-draft="${q.id}" class="${q.k === "essay" ? "long" : ""}">${d}</textarea></label>${q.k === "essay" ? `<p class="dimt" id="emeter" style="margin:8px 0 0"></p>` : ""}`;
 }
 function markForm(q, points, m, essayish) {
   if (!essayish) return `<fieldset class="ticks"><legend>Tick what your answer included</legend>${points.map(p => `<label><input type="checkbox" data-tick><span>${p}</span></label>`).join("")}</fieldset>
@@ -157,7 +157,7 @@ function viewQuiz() {
   const self = q.k === "short" || q.k === "essay";
   return `<h1 class="sr" style="font-size:1.3rem">${esc(Z.title)}</h1><div class="qhead gap"><span>${Z.i + 1} of ${Z.items.length}</span><button class="btn bare" data-act="quit">Stop here</button></div>
   <div class="prog"><b style="width:${Z.i / Z.items.length * 100}%"></b></div>
-  <section class="card" id="qcard"><p class="dimt">${KIND[q.k]}, ${plural(q.m, "mark")}<br>${shortName(q.t)}</p><h2 class="q">${q.q}</h2>${qBody(it)}
+  <section class="card" id="qcard"><p class="dimt">${KIND[q.k]}, ${plural(q.m, "mark")}<br>${shortName(q.t)}</p><h2 class="q">${q.q}</h2>${q.fig ? `<div class="figs">${q.fig}</div>` : ""}${qBody(it)}
   <div id="qfoot" class="gap" aria-live="polite">${q.o ? "" : `<button class="btn main" data-act="${self ? "reveal" : "check"}">${self ? "Show model answer" : "Check"}</button>`}</div></section>`;
 }
 function finishQ(got, extra) {
@@ -183,8 +183,8 @@ function checkQ() {
 }
 function reveal() {
   const q = Z.items[Z.i].q;
-  const ess = q.k === "essay";
-  $("#qfoot").innerHTML = `<div class="fb"><h3>Model answer</h3>${modelHTML(q.model)}${ess ? `<div class="cols"><div><h4>Knowledge (AO3)</h4><ul>${q.ao3.map(x => `<li>${x}</li>`).join("")}</ul></div><div><h4>Analysis and judgement (AO4)</h4><ul>${q.ao4.map(x => `<li>${x}</li>`).join("")}</ul></div></div>` : ""}</div><div class="gap">${markForm(q, q.points, q.m, ess)}</div>`;
+  const ess = q.k === "essay", mine = ess ? essayCheck($("[data-draft]").value, q.m, /compar|both|versions/i.test(q.q)) : "";
+  $("#qfoot").innerHTML = `${mine}<div class="fb"><h3>Model answer</h3>${modelHTML(q.model)}${ess ? `<div class="cols"><div><h4>Knowledge (AO3)</h4><ul>${q.ao3.map(x => `<li>${x}</li>`).join("")}</ul></div><div><h4>Analysis and judgement (AO4)</h4><ul>${q.ao4.map(x => `<li>${x}</li>`).join("")}</ul></div></div>` : ""}</div><div class="gap">${markForm(q, q.points, q.m, ess)}</div>`;
 }
 function viewResult() {
   const got = Z.res.reduce((a, r) => a + r.got, 0), max = Z.res.reduce((a, r) => a + r.q.m, 0), miss = Z.res.filter(r => r.got < r.q.m);
@@ -222,7 +222,7 @@ function viewTopic(id) {
 const P = { topics: new Set(TOPICS.map(t => t.id)), kinds: new Set(Object.keys(KIND)), n: "10", missed: false };
 function viewPractice() {
   const pool = practicePool();
-  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p>${mistakeLink() && `<div class="row" style="margin-bottom:18px">${mistakeLink()}</div>`}
+  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p><div class="row" style="margin-bottom:18px"><a class="btn" href="#/essays">Essays</a><a class="btn" href="#/ears">Ear training</a>${mistakeLink()}</div>
   <form class="card" data-form="practice"><fieldset><legend>Topics</legend><div class="row"><button type="button" class="btn" data-act="ptop" data-v="all">All</button><button type="button" class="btn" data-act="ptop" data-v="3">Component 3</button><button type="button" class="btn" data-act="ptop" data-v="4">Component 4</button><button type="button" class="btn" data-act="ptop" data-v="none">None</button></div>
   ${TOPICS.map(t => `<label class="chk"><input type="checkbox" data-pt="${t.id}" ${P.topics.has(t.id) ? "checked" : ""}><span>${shortName(t.id)}</span><small>${QBANK[t.id].length}</small></label>`).join("")}</fieldset>
   <fieldset><legend>Question types</legend>${Object.entries(KIND).map(([k, n]) => `<label class="chk"><input type="checkbox" data-pk="${k}" ${P.kinds.has(k) ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
@@ -298,12 +298,12 @@ async function render(scroll = true) {
   if (S.run && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
   if (r.name !== "clip") { cq = null; }
   if (r.name !== "ears" || !r.arg) { if (EP.on) earStop(); Y = null; }
-  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, mistakes: viewMistakes, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
+  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, mistakes: viewMistakes, essays: viewEssays, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
   setTopic(r);
   $("#main").classList.toggle("wide", r.name === "sit"); $("#main").innerHTML = v();
   if (r.name === "sit" && parseKey(r.arg)) afterSit();
   if (r.name === "session") showCopies();
-  const nav = { topic: "home", quiz: "practice", mistakes: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
+  const nav = { topic: "home", quiz: "practice", mistakes: "practice", essays: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
   $$("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   drawClock();
   if (scroll) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
@@ -344,7 +344,7 @@ const A = {
   async usecopy(b) { const f = b.dataset.f || $("#whichcopy").value; if ((hasWork(S.sess) || S.hist.length) && !confirm("Replace everything saved in this browser with that copy?")) return; try { const n = await (await fetch("scores/" + encodeURIComponent(f))).json(); S = tidy(n); save(); render(); toast("Scores restored"); } catch { toast("That copy couldn't be opened."); } },
   backup() { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = `music-tech-backup-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
 };
-Object.assign(A, PA, EA, RA);
+Object.assign(A, PA, EA, RA, SA);
 const curMax = () => cq ? clipQ().m : Z.items[Z.i].q.m;
 /* swap the question under the player without restarting the audio */
 function clipSwap() {
