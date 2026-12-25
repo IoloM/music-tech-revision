@@ -251,13 +251,16 @@ function viewPractice() {
 const practicePool = () => Object.values(QBY).filter(q => P.topics.has(q.t) && P.kinds.has(q.k) && (!P.missed || (S.q[q.id] && S.q[q.id].got < S.q[q.id].max)));
 function syncPractice() { const n = practicePool().length; $("#pcount").textContent = `${plural(n, "question")} to choose from`; $("#pstart").disabled = !n; }
 
+/* Safari's private windows refuse to store files but will store their raw bytes */
+const putBlob = async (run, o) => { try { await run("readwrite", s => s.put(o)); } catch (e) { if (e && e.name === "QuotaExceededError") throw e; const { blob, ...rest } = o, buf = await blob.arrayBuffer(); await run("readwrite", s => s.put({ ...rest, buf, type: blob.type })); } };
+const asBlob = f => f.blob || new Blob([f.buf], { type: f.type });
 /* listening: clips live in IndexedDB on this device only */
 const DB = {
   open: () => DB.p || (DB.p = new Promise((ok, no) => { const r = indexedDB.open("mt9-clips", 1); r.onupgradeneeded = () => r.result.createObjectStore("clips", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })),
   run: async (mode, f) => { const d = await DB.open(); return new Promise((ok, no) => { const t = d.transaction("clips", mode), r = f(t.objectStore("clips")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); },
 };
 let clips = [], clipsReady = null, urls = {};
-const loadClips = () => clipsReady || (clipsReady = DB.run("readonly", s => s.getAll()).then(r => { clips = r; }).catch(() => { toast("Clips can't be saved in this browser, but they'll work until you close the tab."); }));
+const loadClips = () => clipsReady || (clipsReady = DB.run("readonly", s => s.getAll()).then(r => { clips = r.map(({ buf, type, ...c }) => c.blob ? c : { ...c, blob: asBlob({ buf, type }) }); }).catch(() => { toast("Clips can't be saved in this browser, but they'll work until you close the tab."); }));
 const clipURL = c => urls[c.id] || (urls[c.id] = URL.createObjectURL(c.blob));
 const clipName = c => esc(c.title) + (c.artist ? `, ${esc(c.artist)}` : "") + (c.year ? ` (${c.year})` : "");
 /* songs already here for past papers can be used too, once you've marked the question they belong to */
@@ -381,7 +384,8 @@ const A = {
 Object.assign(A, PA, EA, RA, SA, DA, LA);
 const curMax = () => cq ? clipQ().m : Z.items[Z.i].q.m;
 /* swap the question under the player without restarting the audio */
-function clipSwap() {
+async function clipSwap() {
+  const id = route().arg; await readyClip(id); await readyClip(cmpId); if (route().name !== "clip" || route().arg !== id) return;      // moved on while the song was loading
   const a = $('[data-aud="0"]'), t = a ? a.currentTime : 0, p = a && !a.paused;
   setTopic(); $("#main").innerHTML = viewClip(route().arg);
   const b = $('[data-aud="0"]'); if (b) { const go = () => { b.currentTime = t; if (p) b.play().catch(() => { }); }; b.readyState ? go() : b.addEventListener("loadedmetadata", go, { once: true }); }
@@ -410,7 +414,7 @@ document.addEventListener("change", async e => {
     for (const f of x.files) {
       if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|aiff?|flac|ogg)$/i.test(f.name)) { toast(`${f.name} isn't an audio file.`); continue; }
       const c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: f.name.replace(/\.[^.]+$/, ""), artist: "", year: "", blob: f };
-      clips.push(c); try { await DB.run("readwrite", s => s.put(c)); } catch { toast("That clip is too big to keep, but works until you close the tab."); }
+      clips.push(c); try { await putBlob(DB.run, c); } catch { toast("That clip is too big to keep, but works until you close the tab."); }
     }
     if (clips.length === before + 1) location.hash = "#/clip/" + clips[before].id; else render(false);
   }
@@ -432,7 +436,7 @@ document.addEventListener("submit", async e => {
     if (raw.every(r => !r)) delete S.cw; else if (v.some(n => n === null)) { $("#cwerr").textContent = "Enter both marks, from 0 to 60."; return; } else S.cw = v;
     save(); render(false); toast(S.cw ? "Coursework marks saved" : "Coursework marks removed");
   }
-  if (k === "clip") { const c = clips.find(x => x.id === f.dataset.id); Object.assign(c, { title: f.title.value.trim() || c.title, artist: f.artist.value.trim(), year: clampInt(f.year.value, 1900, 2100) || "" }); await DB.run("readwrite", s => s.put(c)).catch(() => { }); clipSwap(); toast("Saved"); }
+  if (k === "clip") { const c = clips.find(x => x.id === f.dataset.id); Object.assign(c, { title: f.title.value.trim() || c.title, artist: f.artist.value.trim(), year: clampInt(f.year.value, 1900, 2100) || "" }); await putBlob(DB.run, c).catch(() => { }); clipSwap(); toast("Saved"); }
 });
 /* number keys choose an option */
 document.addEventListener("keydown", e => { if (route().name !== "quiz" || !Z || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const b = $$(".opt")[+e.key - 1]; if (/^[1-9]$/.test(e.key) && b && !b.disabled) { e.preventDefault(); b.click(); } });

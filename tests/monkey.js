@@ -3,6 +3,9 @@
 globalThis.monkey = async (secs = 30, seed = 1) => {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, any = l => l[Math.floor(rnd() * l.length)], bad = new Set(), ch = new MessageChannel(), W = ms => new Promise(r => { const t = performance.now(); ch.port1.onmessage = () => performance.now() - t >= ms ? r() : ch.port2.postMessage(0); ch.port2.postMessage(0); });      // not setTimeout, which Safari slows down in the background
   let last = "", n = 0; const err = e => bad.add(`${last}: ${e.message || e.reason && (e.reason.stack || e.reason)}`.slice(0, 260)); addEventListener("error", err); addEventListener("unhandledrejection", err);
+  /* silent: this presses every play button */
+  const con = AudioNode.prototype.connect; AudioNode.prototype.connect = function (t, ...a) { if (t instanceof AudioDestinationNode && !(this.context instanceof OfflineAudioContext)) { const g = this.context.createGain(); g.gain.value = 0; con.call(g, t); con.call(this, g, ...a); return t; } return con.call(this, t, ...a); };
+  const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; return pl.call(this); };
   window.confirm = () => rnd() < .6; window.print = () => { }; HTMLInputElement.prototype.click = () => { }; HTMLAnchorElement.prototype.click = () => { };
   const pages = ["", "practice", "mistakes", "essays", "drills", "terms", "logic", "listen", "clip/P2025-3T5", "clip/P2025-3T2", "ears", "ears/mixed", "papers", "session", "quiz", "topic/mix", "topic/fx", "paper/2025-3", "sit/2025-3", "sit/2025-4-2", "sit/2019-3-5"], end = Date.now() + secs * 1000;
   while (Date.now() < end) {

@@ -11,7 +11,7 @@ let pfiles = new Set(), pready = null; const purls = {};
 const loadPaperFiles = () => pready || (pready = PDB.run("readonly", s => s.getAllKeys()).then(k => { pfiles = new Set(k); }).catch(() => { pready = null; }));
 const has = id => pfiles.has(id);
 const under = p => [...pfiles].filter(i => i.startsWith(p)).sort();
-async function fileURL(id) { if (!purls[id]) { const f = await PDB.run("readonly", s => s.get(id)); purls[id] = URL.createObjectURL(f.blob); } return purls[id]; }
+async function fileURL(id) { if (!purls[id]) { const f = await PDB.run("readonly", s => s.get(id)); purls[id] = URL.createObjectURL(asBlob(f)); } return purls[id]; }
 const MIME = { wav: "audio/wav", mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", ogg: "audio/ogg", pdf: "application/pdf", mid: "audio/midi" };
 const extOf = n => (n.match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
 
@@ -61,7 +61,7 @@ function identify(path, only) {
   return ext === "pdf" || ext === "mid" ? "" : matchSong(name, only) || matchSong(name) || "";
 }
 async function putFile(id, blob) {
-  await PDB.run("readwrite", s => s.put({ id, blob })); pfiles.add(id);
+  await putBlob(PDB.run, { id, blob }); pfiles.add(id);
   if (purls[id]) { URL.revokeObjectURL(purls[id]); delete purls[id]; } delete docs[id];
 }
 async function addFiles(list, only, say) {
@@ -101,7 +101,7 @@ async function autoPacks() {
 /* ───────── PDF pane ───────── */
 let pdfLib = null, pdfWorker = null; const docs = {}; let zoom = 1, paneTok = 0;
 const getLib = () => pdfLib || (pdfLib = import("./vendor/pdf.min.mjs").then(m => { m.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", document.baseURI).href; pdfWorker = new m.PDFWorker(); return m; }).catch(e => { pdfLib = null; throw e; }));
-const getDoc = id => docs[id] || (docs[id] = (async () => { const lib = await getLib(), f = await PDB.run("readonly", s => s.get(id)); return lib.getDocument({ data: await f.blob.arrayBuffer(), worker: pdfWorker, isEvalSupported: false, standardFontDataUrl: new URL("vendor/fonts/", document.baseURI).href }).promise; })().catch(e => { delete docs[id]; throw e; }));
+const getDoc = id => docs[id] || (docs[id] = (async () => { const lib = await getLib(), f = await PDB.run("readonly", s => s.get(id)); return lib.getDocument({ data: await asBlob(f).arrayBuffer(), worker: pdfWorker, isEvalSupported: false, standardFontDataUrl: new URL("vendor/fonts/", document.baseURI).href }).promise; })().catch(e => { delete docs[id]; throw e; }));
 const DOCN = { Q: "Question paper", M: "Mark scheme", E: "Examiner report", R: "Booklet" };
 async function showDoc(t, page) {
   const host = $("#pdf"); if (!host) return;
