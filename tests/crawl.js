@@ -18,7 +18,7 @@ globalThis.crawl = async (part = "all") => {      // part: right, wrong, pages o
     }
     look("result");
   }
-  const hashes = ["", ...TOPICS.map(t => "topic/" + t.id), "practice", "listen", "ears", ...EARS.map(e => "ears/" + e.id), "papers", ...Object.keys(EXAMS).flatMap(k => ["paper/" + k]), "session", "mistakes", "essays", "nonsense", "topic/zzz", "paper/zzz", "sit/zzz", "ears/zzz"];
+  const hashes = ["", ...TOPICS.map(t => "topic/" + t.id), "practice", "listen", "ears", ...EARS.map(e => "ears/" + e.id), "papers", ...Object.keys(EXAMS).flatMap(k => ["paper/" + k]), "session", "mistakes", "essays", "drills", "terms", "logic", "nonsense", "topic/zzz", "paper/zzz", "sit/zzz", "ears/zzz"];
   if (part === "pages" || part === "all") for (const h of hashes) { location.hash = "#/" + h; await wait(h.startsWith("ears/") ? 500 : 90); look("#/" + h); }
   const text = S.sess && part === "all" ? summary(S.sess).text : ""; S = blank(); save(); location.hash = "#/"; return { questions: full, of: all.length * { right: 1, wrong: 1, pages: 0, all: 2 }[part], bad: bad.slice(0, 40), nbad: bad.length, errs, text };
 };

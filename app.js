@@ -162,6 +162,7 @@ function viewQuiz() {
 }
 function finishQ(got, extra) {
   const it = Z.items[Z.i], q = it.q; if (it.done) return; it.done = true; it.got = got;
+  if (/^DR:/.test(q.id)) { const d = S.dr || (S.dr = {}), s = d[q.id.slice(3)] || (d[q.id.slice(3)] = [0, 0]); s[0] += got; s[1]++; }
   record(q.t, q.id, got, q.m); Z.res.push({ q, got });
   $("#qfoot").innerHTML = `${extra || ""}<div class="row gap"><button class="btn main" data-act="next">${Z.i + 1 < Z.items.length ? "Next question" : "See results"}</button></div>`;
   const b = $('[data-act="next"]'); b.focus({ preventScroll: true }); $("#qfoot").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -222,7 +223,7 @@ function viewTopic(id) {
 const P = { topics: new Set(TOPICS.map(t => t.id)), kinds: new Set(Object.keys(KIND)), n: "10", missed: false };
 function viewPractice() {
   const pool = practicePool();
-  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p><div class="row" style="margin-bottom:18px"><a class="btn" href="#/essays">Essays</a><a class="btn" href="#/ears">Ear training</a>${mistakeLink()}</div>
+  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p><div class="row" style="margin-bottom:18px"><a class="btn" href="#/drills">Graphs and sums</a><a class="btn" href="#/essays">Essays</a><a class="btn" href="#/ears">Ear training</a>${mistakeLink()}</div>
   <form class="card" data-form="practice"><fieldset><legend>Topics</legend><div class="row"><button type="button" class="btn" data-act="ptop" data-v="all">All</button><button type="button" class="btn" data-act="ptop" data-v="3">Component 3</button><button type="button" class="btn" data-act="ptop" data-v="4">Component 4</button><button type="button" class="btn" data-act="ptop" data-v="none">None</button></div>
   ${TOPICS.map(t => `<label class="chk"><input type="checkbox" data-pt="${t.id}" ${P.topics.has(t.id) ? "checked" : ""}><span>${shortName(t.id)}</span><small>${QBANK[t.id].length}</small></label>`).join("")}</fieldset>
   <fieldset><legend>Question types</legend>${Object.entries(KIND).map(([k, n]) => `<label class="chk"><input type="checkbox" data-pk="${k}" ${P.kinds.has(k) ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
@@ -298,12 +299,13 @@ async function render(scroll = true) {
   if (S.run && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
   if (r.name !== "clip") { cq = null; }
   if (r.name !== "ears" || !r.arg) { if (EP.on) earStop(); Y = null; }
-  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, mistakes: viewMistakes, essays: viewEssays, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
+  if (beatSrc) { try { beatSrc.stop(); } catch { } beatSrc = null; }
+  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, mistakes: viewMistakes, essays: viewEssays, drills: viewDrills, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
   setTopic(r);
   $("#main").classList.toggle("wide", r.name === "sit"); $("#main").innerHTML = v();
   if (r.name === "sit" && parseKey(r.arg)) afterSit();
   if (r.name === "session") showCopies();
-  const nav = { topic: "home", quiz: "practice", mistakes: "practice", essays: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
+  const nav = { topic: "home", quiz: "practice", mistakes: "practice", essays: "practice", drills: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
   $$("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   drawClock();
   if (scroll) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
@@ -344,7 +346,7 @@ const A = {
   async usecopy(b) { const f = b.dataset.f || $("#whichcopy").value; if ((hasWork(S.sess) || S.hist.length) && !confirm("Replace everything saved in this browser with that copy?")) return; try { const n = await (await fetch("scores/" + encodeURIComponent(f))).json(); S = tidy(n); save(); render(); toast("Scores restored"); } catch { toast("That copy couldn't be opened."); } },
   backup() { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = `music-tech-backup-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
 };
-Object.assign(A, PA, EA, RA, SA);
+Object.assign(A, PA, EA, RA, SA, DA);
 const curMax = () => cq ? clipQ().m : Z.items[Z.i].q.m;
 /* swap the question under the player without restarting the audio */
 function clipSwap() {
