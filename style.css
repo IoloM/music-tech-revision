@@ -199,3 +199,8 @@ textarea.tiny{min-height:72px}
 kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:8px}
 @media(max-width:860px){.strip.ear{grid-template-columns:minmax(0,1fr) auto}}
 @media(max-width:700px){.play{flex:1;min-width:0}}@media(hover:none){kbd{display:none}}
+/* mistakes */
+.strip.lostq{grid-template-columns:minmax(0,1fr) auto auto}.lostbar{min-width:120px}.lostbar i{display:inline-block;height:12px;background:var(--r);border-radius:0 3px 3px 0;vertical-align:-1px;margin-right:8px;max-width:75%}
+.pastq li>.btn{flex:none}.card .part p{margin-bottom:.4em}
+@media(max-width:860px){.strip.lostq .name{grid-column:auto}}
+@media(max-width:560px){.strip.lostq{grid-template-columns:minmax(0,1fr) auto}.strip.lostq .name{grid-column:1/-1}}

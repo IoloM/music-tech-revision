@@ -199,9 +199,10 @@ function viewResult() {
 const rag = id => `<div class="rag" role="group" aria-label="Confidence">${[["r", "Red"], ["a", "Amber"], ["g", "Green"]].map(([c, n]) => `<button class="${c}" data-act="rag" data-t="${id}" data-c="${c}" aria-pressed="${S.conf[id] === c}">${n}</button>`).join("")}</div>`;
 const meter = id => { const a = allTime(id); return `<div class="meter"><i aria-hidden="true"><b style="width:${a.acc || 0}%"></b></i>${a.acc === null ? "No questions yet" : `${a.acc}% over ${plural(a.n, "question")}`}</div>`; };
 
+const mistakeLink = () => { const n = wrongQs().length + PARTS.filter(r => partScore(r) && partScore(r).got < r.p.m).length; return n ? `<a class="btn" href="#/mistakes">Mistakes to fix (${n})</a>` : ""; };
 function viewHome() {
   return `<h1>AS Music Technology revision</h1><p class="lead">The two written papers for AS (8MT0). Read a deck, answer questions, then copy your summary into the planner.</p>
-  <div class="row"><button class="btn main" data-act="quick">Quick 10 on my weakest topics</button>${S.hist.length || hasWork(S.sess) ? "" : `<span class="dimt">With no scores yet, this starts as a mix.</span>`}</div>
+  <div class="row"><button class="btn main" data-act="quick">Quick 10 on my weakest topics</button>${S.hist.length || hasWork(S.sess) ? "" : `<span class="dimt">With no scores yet, this starts as a mix.</span>`}${mistakeLink()}</div>
   ${[3, 4].map(p => `<section class="paper"><h2>${PAPERS[p].name}: ${PAPERS[p].title}</h2><p>${PAPERS[p].max} marks, ${PAPERS[p].time}. ${PAPERS[p].shape}</p>
   ${p === 4 ? `<p>Pearson examines AoS3 history in Component 3, so revise the two AoS3 topics before that paper too.</p>` : ""}
   <ul class="strips">${TOPICS.filter(t => t.paper === p).map(t => { const [a, b] = nameParts(t.label); return `<li class="strip"><a class="name" href="#/topic/${t.id}"><b>${a}</b><small>${b}</small></a>${meter(t.id)}${rag(t.id)}<div class="row acts"><a class="btn" href="#/topic/${t.id}">Revise</a><button class="btn" data-act="quiz1" data-t="${t.id}">Practise</button></div></li>`; }).join("")}</ul></section>`).join("")}`;
@@ -215,12 +216,13 @@ function viewTopic(id) {
   <div class="row">${rag(id)}<button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><button class="btn" data-act="hidedefs" aria-pressed="${hideDefs}">${hideDefs ? "Show definitions" : "Hide definitions to test yourself"}</button></div>
   <ul class="toc gap">${DECKS[id].map((c, i) => `<li><a href="#c${i}" data-act="jump" data-i="${i}">${c.h}</a></li>`).join("")}</ul>
   ${DECKS[id].map((c, i) => `<section class="card" id="c${i}"><h2>${c.h}</h2>${(c.d || []).map(d => `<div class="dia">${D[d]()}</div>`).join("")}<ul>${c.b.map(x => `<li>${x}</li>`).join("")}</ul>${c.t ? `<dl class="terms">${c.t.map(termHTML).join("")}</dl>` : ""}</section>`).join("")}
+  ${topicPast(id)}
   <div class="row gap"><button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><a class="btn" href="#/topic/${next.id}">Next: ${shortName(next.id)}</a></div>`;
 }
 const P = { topics: new Set(TOPICS.map(t => t.id)), kinds: new Set(Object.keys(KIND)), n: "10", missed: false };
 function viewPractice() {
   const pool = practicePool();
-  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p>
+  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p>${mistakeLink() && `<div class="row" style="margin-bottom:18px">${mistakeLink()}</div>`}
   <form class="card" data-form="practice"><fieldset><legend>Topics</legend><div class="row"><button type="button" class="btn" data-act="ptop" data-v="all">All</button><button type="button" class="btn" data-act="ptop" data-v="3">Component 3</button><button type="button" class="btn" data-act="ptop" data-v="4">Component 4</button><button type="button" class="btn" data-act="ptop" data-v="none">None</button></div>
   ${TOPICS.map(t => `<label class="chk"><input type="checkbox" data-pt="${t.id}" ${P.topics.has(t.id) ? "checked" : ""}><span>${shortName(t.id)}</span><small>${QBANK[t.id].length}</small></label>`).join("")}</fieldset>
   <fieldset><legend>Question types</legend>${Object.entries(KIND).map(([k, n]) => `<label class="chk"><input type="checkbox" data-pk="${k}" ${P.kinds.has(k) ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
@@ -296,12 +298,12 @@ async function render(scroll = true) {
   if (S.run && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
   if (r.name !== "clip") { cq = null; }
   if (r.name !== "ears" || !r.arg) { if (EP.on) earStop(); Y = null; }
-  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
+  const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, mistakes: viewMistakes, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
   setTopic(r);
   $("#main").classList.toggle("wide", r.name === "sit"); $("#main").innerHTML = v();
   if (r.name === "sit" && parseKey(r.arg)) afterSit();
   if (r.name === "session") showCopies();
-  const nav = { topic: "home", quiz: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
+  const nav = { topic: "home", quiz: "practice", mistakes: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
   $$("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   drawClock();
   if (scroll) { scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }
@@ -342,7 +344,7 @@ const A = {
   async usecopy(b) { const f = b.dataset.f || $("#whichcopy").value; if ((hasWork(S.sess) || S.hist.length) && !confirm("Replace everything saved in this browser with that copy?")) return; try { const n = await (await fetch("scores/" + encodeURIComponent(f))).json(); S = tidy(n); save(); render(); toast("Scores restored"); } catch { toast("That copy couldn't be opened."); } },
   backup() { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = `music-tech-backup-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
 };
-Object.assign(A, PA, EA);
+Object.assign(A, PA, EA, RA);
 const curMax = () => cq ? clipQ().m : Z.items[Z.i].q.m;
 /* swap the question under the player without restarting the audio */
 function clipSwap() {

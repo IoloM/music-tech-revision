@@ -55,7 +55,7 @@ test("single questions add up to one logged paper, once", () => {
 });
 test("old and partly missing saved data still opens on every page", () => {
   const old = { v: 1, conf: { cap: "r" }, q: { cap9: { got: 0, max: 1, n: 1, at: 1 } }, sess: null, hist: [{ date: "2026-12-14", start: 1, last: 1, topics: { cap: { s: 100, n: 1, got: 0, max: 1 } }, papers: [{ c: 3, y: 2019, mark: 50, mins: 90 }] }], drafts: {} };
-  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
+  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen','viewMistakes','viewEars']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
     for (const t of J(a.run("TOPICS.map(t=>t.id)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewTopic("${t}")`)), t); for (const k of J(a.run("Object.keys(EXAMS)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewPaper("${k}")`)), k); }
 });
 test("nothing outside AS slips in: 1910s cards, A*, 9MT0 marks", () => { const t = fs.readFileSync(path.join(boot().root, "content.js"), "utf8"); assert.ok(!/A\*/.test(t)); });
