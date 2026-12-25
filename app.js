@@ -2,7 +2,9 @@
 /* ───────── storage ───────── */
 const KEY = "mt9.v1";
 const blank = () => ({ v: 1, conf: {}, q: {}, sess: null, hist: [], drafts: {}, att: {}, run: null });
-function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { return blank(); } }
+/* fill in anything missing or damaged, and keep a copy of a save that can't be read instead of writing over it */
+function tidy(d) { const b = blank(), o = Object.assign({}, b, d), obj = v => v && typeof v === "object" && !Array.isArray(v); for (const k of ["conf", "q", "drafts", "att"]) if (!obj(o[k])) o[k] = b[k]; if (!Array.isArray(o.hist)) o.hist = []; const ok = s => obj(s) && obj(s.topics) && Array.isArray(s.papers) && s.date; o.hist = o.hist.filter(ok); if (o.sess && !ok(o.sess)) o.sess = null; return o; }
+function load() { const raw = localStorage.getItem(KEY); try { return tidy(JSON.parse(raw || "{}")); } catch { try { localStorage.setItem(KEY + ".damaged", raw); } catch { } return blank(); } }
 let S = load();
 let saveFailed = false;
 function save() {
@@ -44,7 +46,7 @@ function touch(s) { s.last = s.changed = Date.now(); }
 
 setInterval(() => {
   const now = Date.now(), dt = Math.min(2, (now - lastTick) / 1000); lastTick = now;
-  const playing = EP.on || $$("audio").some(a => !a.paused);
+  const playing = $$("audio").some(a => !a.paused);
   if (!curTopic || document.hidden || (now - lastInput > IDLE && !playing)) return;
   rollover();
   const s = sess(); tp(s, curTopic).s += dt; touch(s);
@@ -121,12 +123,18 @@ function weakTopics() { return [...TOPICS].map(t => { const a = allTime(t.id), c
 
 const KIND = { mc: "Multiple choice", tech: "Identify the technique", match: "Match", gap: "Fill the gap", label: "Label the diagram", short: "Short answer", essay: "Extended answer" };
 const norm = s => { let v = String(s).toLowerCase().replace(/[−–—]/g, "-").replace(/[’']/g, "").replace(/\s+/g, " ").replace(/[.,;:]+$/, "").trim(); if (/^[01]{4,}$/.test(v)) v = v.replace(/^0+(?=.)/, ""); return v.replace(/^the /, "").replace(/(\d),(?=\d{3})/g, "$1"); };
-const gapOK = (given, alts) => alts.split("|").some(a => norm(a) === norm(given) || norm(a).replace(/-/g, " ") === norm(given).replace(/-/g, " "));
+/* Spelling isn't marked in the exam, so one wrong letter in a long word is fine, and so are units after a number. */
+const oneOff = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; const x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x.length > 1 && x[1] === y[0] && x[0] === y[1] && x.slice(2) === y.slice(2)); };
+const gapOK = (given, alts) => alts.split("|").some(alt => {
+  const flat = s => norm(s).replace(/[-‑]/g, " ").replace(/ +/g, " "), a = flat(alt), g = flat(given); if (!g) return false; if (a === g || a.replace(/ /g, "") === g.replace(/ /g, "")) return true;
+  if (/^\d+$/.test(a)) { const m = g.match(/^(\d+(?:\.\d+)?) ?(ms|msec|milliseconds?|k?hz|khz|kilohertz|bits?|db|dbfs|marks?|secs?|seconds?|s|%)?$/); return !!m && +m[1] === +a; }
+  return a.length > 5 && !/\d/.test(a) && (a + "s" === g || a === g + "s" || (a[0] === g[0] && oneOff(a, g)));
+});
 const blanks = q => [...q.text.matchAll(/\{\{(.*?)\}\}/g)].map(m => m[1]);
 
 function qBody(it) {
   const q = it.q;
-  if (q.o) return `<div class="opts">${it.opts.map((o, i) => `<button class="opt" data-act="opt" data-i="${i}"><span>${o}</span></button>`).join("")}</div>`;
+  if (q.o) return `<div class="opts">${it.opts.map((o, i) => `<button class="opt" data-act="opt" data-i="${i}"><span><kbd>${i + 1}</kbd> ${o}</span></button>`).join("")}</div>`;
   const sel = (list, i, what) => `<select data-sel="${i}" aria-label="${esc(what)}"><option value="">Choose…</option>${list.map(x => `<option>${esc(x)}</option>`).join("")}</select>`;
   if (q.k === "match") return `<div class="pairs">${q.pairs.map((p, i) => `<div class="pair"><span>${p[0]}</span>${sel(it.rights, i, "Match for " + p[0])}</div>`).join("")}</div>`;
   if (q.k === "label") return `<div class="dia">${D[q.d](q.order)}</div><div class="pairs gap">${q.order.map((_, i) => `<div class="pair"><span><b class="ltr">${LETTERS[i]}</b></span>${sel(it.names, i, "Label " + LETTERS[i])}</div>`).join("")}</div>`;
@@ -276,7 +284,7 @@ function viewSession() {
   <pre id="sumtext">${esc(x.text)}</pre><div class="row"><button class="btn ${again ? "" : "main"}" data-act="copy">Copy summary</button><button class="btn ${again ? "main" : ""}" data-act="finish">Finish session</button></div></section>`
     : `<p class="lead">Nothing yet. Open a deck or answer a question, and the clock starts.</p><a class="btn main" href="#/">Choose a topic</a>`}
   ${S.hist.length ? `<section class="card"><h2>Earlier sessions</h2><div class="scroll"><table><tr><th>Date</th><th class="n">Minutes</th><th class="n">Questions</th><th class="n">Accuracy</th><th></th></tr>${S.hist.map((h, i) => { const v = Object.values(h.topics), n = v.reduce((a, t) => a + t.n, 0), acc = pct(v.reduce((a, t) => a + t.got, 0), v.reduce((a, t) => a + t.max, 0)); return `<tr><td>${nice(h.date)}${h.papers.length ? `<br><span class="dimt">${h.papers.map(p => `C${p.c} ${p.y}`).join(", ")}</span>` : ""}</td><td class="n">${summary(h).minutes}</td><td class="n">${n}</td><td class="n">${acc === null ? "–" : acc + "%"}</td><td class="n"><button class="btn bare" data-act="copyold" data-i="${i}">${h.copied ? "Copy again" : "Copy (not copied yet)"}</button></td></tr>`; }).reverse().join("")}</table></div></section>` : ""}
-  <section class="card"><h2>Backup</h2><p class="gap">Your history is stored only in this browser. Save a file now and then, or use one to move to another device. Audio clips aren't included.</p><div class="row"><button class="btn" data-act="backup">Save backup file</button><label class="btn" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json" data-restore style="position:absolute;width:1px;height:1px;opacity:0"></label></div></section>`;
+  <section class="card"><h2>Backup</h2><p class="gap">Your history is stored only in this browser. Save a file now and then, or use one to move to another device. Audio clips aren't included.</p><div id="maccopies"></div><div class="row"><button class="btn" data-act="backup">Save backup file</button><label class="btn" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json" data-restore style="position:absolute;width:1px;height:1px;opacity:0"></label></div></section>`;
 }
 
 /* ───────── routing ───────── */
@@ -292,6 +300,7 @@ async function render(scroll = true) {
   setTopic(r);
   $("#main").classList.toggle("wide", r.name === "sit"); $("#main").innerHTML = v();
   if (r.name === "sit" && parseKey(r.arg)) afterSit();
+  if (r.name === "session") showCopies();
   const nav = { topic: "home", quiz: "practice", clip: "listen", ears: "listen", paper: "papers", sit: "papers" }[r.name] || r.name;
   $$("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   drawClock();
@@ -330,6 +339,7 @@ const A = {
   async copyold(b) { const h = S.hist[+b.dataset.i], ok = await copyText(summary(h).text); if (ok) { h.copied = Date.now(); save(); render(false); } toast(ok ? "Summary copied" : "Couldn't copy"); },
   finish() { if (!S.sess.copied && !confirm("You haven't copied this summary yet. Finish anyway? You can still copy it from Earlier sessions.")) return; closeSession(); Z = null; render(); toast("Session saved"); },
   delpaper(b) { S.sess.papers.splice(+b.dataset.i, 1); touch(S.sess); save(); render(false); },
+  async usecopy(b) { const f = b.dataset.f || $("#whichcopy").value; if ((hasWork(S.sess) || S.hist.length) && !confirm("Replace everything saved in this browser with that copy?")) return; try { const n = await (await fetch("scores/" + encodeURIComponent(f))).json(); S = tidy(n); save(); render(); toast("Scores restored"); } catch { toast("That copy couldn't be opened."); } },
   backup() { const u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = `music-tech-backup-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
 };
 Object.assign(A, PA, EA);
@@ -369,8 +379,8 @@ document.addEventListener("change", async e => {
     if (clips.length === before + 1) location.hash = "#/clip/" + clips[before].id; else render(false);
   }
   if ("restore" in d && x.files[0]) {
-    try { const n = JSON.parse(await x.files[0].text()); if (n.v !== 1 || !Array.isArray(n.hist) || typeof n.q !== "object") throw 0;
-      if (!confirm("Replace everything saved in this browser with the backup?")) return; S = Object.assign(blank(), n); save(); render(); toast("Backup restored"); } catch { toast("That isn't a backup file from this app."); }
+    try { const n = JSON.parse(await x.files[0].text()); if (n.v !== 1 || !Array.isArray(n.hist) || !n.q || typeof n.q !== "object") throw 0;
+      if (!confirm("Replace everything saved in this browser with the backup?")) return; S = tidy(n); save(); render(); toast("Backup restored"); } catch { toast("That isn't a backup file from this app."); }
   }
 });
 document.addEventListener("submit", async e => {
@@ -388,9 +398,28 @@ document.addEventListener("submit", async e => {
   }
   if (k === "clip") { const c = clips.find(x => x.id === f.dataset.id); Object.assign(c, { title: f.title.value.trim() || c.title, artist: f.artist.value.trim(), year: clampInt(f.year.value, 1900, 2100) || "" }); await DB.run("readwrite", s => s.put(c)).catch(() => { }); clipSwap(); toast("Saved"); }
 });
+/* number keys choose an option */
+document.addEventListener("keydown", e => { if (route().name !== "quiz" || !Z || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const b = $$(".opt")[+e.key - 1]; if (/^[1-9]$/.test(e.key) && b && !b.disabled) { e.preventDefault(); b.click(); } });
 /* Enter in a gap checks the answer */
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-gap]") && !e.target.disabled) { e.preventDefault(); checkQ(); } });
 
-rollover(); countOldSets(); render(false);
+/* On the Mac, the local server also keeps a daily copy in the Score backups folder. */
+const onMac = ["localhost", "127.0.0.1"].includes(location.hostname) && !/Electron|Claude/.test(navigator.userAgent || "") && !navigator.webdriver;
+const browserName = () => { const u = navigator.userAgent || ""; return /Firefox/.test(u) ? "Firefox" : /Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "Browser"; };
+let lastCopy = "", copies = null;
+async function macCopy() {
+  if (!onMac || !(hasWork(S.sess) || S.hist.length)) return; const t = JSON.stringify(S); if (t === lastCopy) return;
+  try { const r = await fetch(`scores/${browserName()} ${ymd()}.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: t, keepalive: t.length < 6e4 }); if (r.ok) lastCopy = t; } catch { }
+}
+if (onMac) { setInterval(macCopy, 60e3); document.addEventListener("visibilitychange", () => { if (document.hidden) macCopy(); }); setTimeout(macCopy, 4000); }
+async function showCopies() {
+  if (!onMac) return; try { const r = await fetch("scores"); copies = r.ok ? await r.json() : null; } catch { copies = null; }
+  const e = $("#maccopies"); if (!e || !copies || !copies.length) return;
+  e.innerHTML = `<p>This Mac also keeps a copy for each day.</p><div class="row" style="margin-bottom:14px"><select id="whichcopy" aria-label="Saved copy">${copies.map(c => `<option value="${esc(c.name)}">${nice(c.name.slice(-15, -5))}, ${c.name.split(" ")[0]}, ${plural(c.sessions, "session")}</option>`).join("")}</select><button class="btn" data-act="usecopy">Restore this copy</button></div>`;
+}
+/* scores gone, but this Mac has a copy: say so on the front page */
+async function offerCopy() { if (!onMac || hasWork(S.sess) || S.hist.length) return; try { const l = await (await fetch("scores")).json(), c = l.sort((a, b) => b.sessions - a.sessions)[0]; if (c && c.sessions && route().name === "home") $("#main").insertAdjacentHTML("afterbegin", `<div class="note"><p>There are no scores in this browser, but this Mac has a copy from ${nice(c.name.slice(-15, -5))} with ${plural(c.sessions, "session")}.</p><button class="btn" data-act="usecopy" data-f="${esc(c.name)}">Restore it</button></div>`); } catch { } }
+
+rollover(); countOldSets(); render(false); offerCopy();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => { });
 autoPacks();

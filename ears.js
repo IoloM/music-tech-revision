@@ -192,7 +192,7 @@ function earPlay(which) {
   c.resume(); if (EP.on === which) { earStop(); return; }
   if (EP.on && EP.src.length) { for (const k in EP.g) EP.g[k].gain.setTargetAtTime(k === which ? 1 : 0, c.currentTime, .008); EP.on = which; markEar(); return; }
   EP.g = {}; EP.src = Object.entries(Y.pair).filter(([, b]) => b).map(([k, b]) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = k === which ? 1 : 0; s.connect(g); g.connect(c.destination); s.start(c.currentTime + .05); EP.g[k] = g; return s; });
-  EP.on = which; markEar();
+  EP.on = which; markEar(); clearTimeout(EP.t); EP.t = setTimeout(earStop, 120e3);       // so a loop left on doesn't play for ever
 }
 const markEar = () => $$("[data-act=earplay]").forEach(b => { const on = b.dataset.v === EP.on; b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = on ? "■" : "▶"; });
 
@@ -209,7 +209,7 @@ function viewEars(id) {
 }
 const newEar = id => ({ id, i: 0, right: 0, n: 10, last: -1, learn: false });
 async function nextEar() {
-  earStop(); const me = Y; let e = EBY[me.id]; if (!e) { const w = EARS.map(x => { const s = earStat(x.id); return [(s.n ? s.got / s.n : .4) + Math.random() * .6, x]; }).filter(x => x[1] !== me.e).sort((a, b) => a[0] - b[0]); e = w[0][1]; }
+  earStop(); const me = Y; if (!me) return; let e = EBY[me.id]; if (!e) { const w = EARS.map(x => { const s = earStat(x.id); return [(s.n ? s.got / s.n : .4) + Math.random() * .6, x]; }).filter(x => x[1] !== me.e).sort((a, b) => a[0] - b[0]); e = w[0][1]; }
   let k; do k = Math.floor(Math.random() * e.o.length); while (e.o.length > 3 && me.e === e && k === me.last && Math.random() < .7);
   Object.assign(me, { e, k, last: k, done: null, pair: null, heard: k, take: newTake(e) }); render(false);
   try { const pair = await renderPair(e, me.take, k); if (Y !== me || me.k !== k) return; me.pair = pair; } catch { if (Y === me) me.fail = true; }

@@ -63,3 +63,11 @@ test("offline list includes every file the page loads, and no copyright files ar
   const { root } = boot(), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8"); for (const s of [...scripts, "style.css"]) assert.ok(sw.includes(`"${s}"`), s);
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === ".git" ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [e.name]); assert.deepEqual(walk(root).filter(n => /\.(pdf|zip|wav|mp3|m4a|mid)$/i.test(n)), []);
 });
+test("gap marking accepts units, spacing and small slips, but not different answers", () => {
+  const a = boot(), ok = (g, alt) => a.run(`gapOK(${JSON.stringify(g)},${JSON.stringify(alt)})`);
+  for (const [g, alt] of [["500ms", "500"], ["500 ms", "500"], ["treshold", "threshold"], ["thresholds", "threshold"], ["Threshhold", "threshold"], ["four on the floor", "four-on-the-floor"], ["20 khz", "20"], ["16 marks", "16"], ["vleocity", "velocity"]]) assert.ok(ok(g, alt), g);
+  for (const [g, alt] of [["5000", "500"], ["50", "500"], ["", "500"], ["ratio", "threshold"], ["wow", "flutter"], ["low", "wow"], ["hold", "threshold"], ["500 bananas", "500"], ["1966", "1963"]]) assert.ok(!ok(g, alt), g + " for " + alt);
+});
+test("a damaged save is kept aside, and missing pieces are filled in", () => {
+  const a = boot({ v: 1, q: null, hist: [null, sess({})], att: [], sess: { date: "2026-12-20" } }); assert.equal(a.run("S.hist.length"), 1); assert.equal(a.run("typeof S.q"), "object"); assert.ok(a.run("viewHome()").length > 100);
+});
