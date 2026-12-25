@@ -216,3 +216,6 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 .wrote{margin-top:8px;font-weight:400}.wrote p{margin:8px 0}
 /* printing notes */
 @media print{:root{color-scheme:light;--bg:#fff;--panel:#fff;--well:#eee;--ink:#000;--dim:#333;--line:#999;--desk:#2f5163;--desk-ink:#fff;--soft:#ddd;--r:#b3261e;font-size:11px}body{background:#fff!important;color:#000!important;font-size:11px;line-height:1.35}.noprint{display:none!important}.card li,.card .terms>div{margin:2px 0;padding-block:2px}.dia svg{max-height:150px}.top,nav,.toc,#toast,.rag,button,.btn,#main .row{display:none!important}#main{padding:0;max-width:none}.card{break-inside:avoid;background:#fff!important;border:0;border-top:1px solid #999;border-radius:0;padding:10px 0;margin:0;color:#000}.card *{color:#000!important}details>*{display:block}}
+/* Safari counts the inside of hidden file buttons and long menus as page width */
+input[type=file]{overflow:hidden;contain:strict;left:0}label.btn{position:relative;overflow:hidden}select{overflow:hidden;text-overflow:ellipsis;min-width:0}.pair,.pairs{min-width:0}
+label.btn:focus-within{outline:3px solid var(--desk);outline-offset:2px}
