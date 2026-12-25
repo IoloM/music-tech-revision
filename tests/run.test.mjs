@@ -84,3 +84,12 @@ test("every key term has its own id, and every Logic job has steps and checks", 
   const a = boot(); assert.equal(a.run("new Set(TERMS.map(x=>x.id)).size===TERMS.length"), true); assert.equal(a.run("TERMS.every(x=>x.w&&x.m)"), true);
   assert.equal(a.run("JOBS.every(j=>j.s.length>2&&j.c.length>1)&&new Set(JOBS.map(j=>j.id)).size===JOBS.length"), true);
 });
+test("the hint for typed answers finds points that are there, and not ones that aren't", () => {
+  const a = boot(), c = (x, p, q = "") => a.run(`covers(${JSON.stringify(x)},${JSON.stringify(p)},${JSON.stringify(q)})`);
+  assert.equal(c("Put a condenser microphone, cardioid, near the twelfth fret", "Cardioid pattern"), true);
+  assert.equal(c("there would be no room reverberation or reflection from walls", "No room reverb or reflections"), true);
+  assert.equal(c("it clips so the peaks are flattened", "So peaks are flattened and can't be repaired afterwards"), true);
+  assert.equal(c("I like this song a lot", "Cardioid pattern"), false); assert.equal(c("", "Cardioid pattern"), false);
+  assert.equal(c("turn the gain up", "High pass filter at about 300–500 Hz"), false);
+  assert.equal(c("a bass guitar", "Range of the bass guitar", "Record a bass guitar"), false);
+});

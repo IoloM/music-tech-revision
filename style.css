@@ -219,3 +219,4 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 /* Safari counts the inside of hidden file buttons and long menus as page width */
 input[type=file]{overflow:hidden;contain:strict;left:0}label.btn{position:relative;overflow:hidden}select{overflow:hidden;text-overflow:ellipsis;min-width:0}.pair,.pairs{min-width:0}
 label.btn:focus-within{outline:3px solid var(--desk);outline-offset:2px}
+.plain .btn{flex:none}.ticks small{display:block;color:var(--g);font-weight:600}
