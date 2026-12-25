@@ -109,9 +109,11 @@ function drawClock() {
 
 /* ───────── quiz engine ───────── */
 let Z = null;     // { title, items:[{q, ...}], i, res:[], back }
+/* how much is probably still remembered: half after 5 days, then 10, 20, 40 and 80 as you answer it more often */
+const kept = p => .5 ** (Math.max(0, Date.now() - (p.at || 0)) / 864e5 / (5 * 2 ** Math.min(4, Math.max(0, p.n - 1))));
 /* weakest first: unseen and recently wrong questions come before ones already right */
 function pick(pool, n) {
-  const w = q => { const p = S.q[q.id]; return (p ? p.got / p.max * 2 + Math.min(p.n, 4) * .15 : .6) + Math.random() * .5; };
+  const w = q => { const p = S.q[q.id]; return (p ? p.got / p.max * 2 * kept(p) + Math.min(p.n, 4) * .15 : .6) + Math.random() * .5; };
   return shuffle(pool.map(q => [w(q), q]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]));
 }
 const prep = q => ({
@@ -226,7 +228,7 @@ function viewTopic(id) {
   return `<h1>${a}</h1><p class="lead">${b ? b + "<br>" : ""}${PAPERS[t.paper].name}</p>
   <div class="row">${rag(id)}<button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><button class="btn" data-act="hidedefs" aria-pressed="${hideDefs}">${hideDefs ? "Show definitions" : "Hide definitions to test yourself"}</button><button class="btn" data-act="print">Print these notes</button></div>
   <ul class="toc gap">${DECKS[id].map((c, i) => `<li><a href="#c${i}" data-act="jump" data-i="${i}">${c.h}</a></li>`).join("")}</ul>
-  ${DECKS[id].map((c, i) => `<section class="card" id="c${i}"><h2>${c.h}</h2>${(c.d || []).map(d => `<div class="dia">${D[d]()}</div>`).join("")}<ul>${c.b.map(x => `<li>${x}</li>`).join("")}</ul>${c.t ? `<dl class="terms">${c.t.map(termHTML).join("")}</dl>` : ""}</section>`).join("")}
+  ${DECKS[id].map((c, i) => `<section class="card" id="c${i}"><h2>${c.h}</h2>${(c.d || []).map(d => `<div class="dia">${D[d]()}</div>`).join("")}${hearRow(id, c.h)}<ul>${c.b.map(x => `<li>${x}</li>`).join("")}</ul>${c.t ? `<dl class="terms">${c.t.map(termHTML).join("")}</dl>` : ""}</section>`).join("")}
   ${TRY[id] ? `<section class="card noprint"><h2>Other practice</h2><div class="row gap">${TRY[id].map(([h, n]) => `<a class="btn" href="#/${h}">${n}</a>`).join("")}</div></section>` : ""}
   ${topicPast(id)}
   <div class="row gap"><button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><a class="btn" href="#/topic/${next.id}">Next: ${shortName(next.id)}</a></div>`;
@@ -234,7 +236,7 @@ function viewTopic(id) {
 const P = { topics: new Set(TOPICS.map(t => t.id)), kinds: new Set(Object.keys(KIND).filter(k => k !== "essay")), n: "10", missed: false };
 function viewPractice() {
   const pool = practicePool();
-  return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p><div class="row" style="margin-bottom:18px"><a class="btn" href="#/drills">Graphs and sums</a><a class="btn" href="#/terms">Key terms</a><a class="btn" href="#/essays">Essays</a><a class="btn" href="#/logic">Logic jobs</a><a class="btn" href="#/ears">Ear training</a>${mistakeLink()}</div>
+  return `<h1>Practice</h1><p class="lead">Questions you haven't seen, got wrong or answered a while ago come up first.</p><div class="row" style="margin-bottom:18px"><a class="btn" href="#/drills">Graphs and sums</a><a class="btn" href="#/terms">Key terms</a><a class="btn" href="#/essays">Essays</a><a class="btn" href="#/logic">Logic jobs</a><a class="btn" href="#/ears">Ear training</a>${mistakeLink()}</div>
   <form class="card" data-form="practice"><fieldset><legend>Topics</legend><div class="row"><button type="button" class="btn" data-act="ptop" data-v="all">All</button><button type="button" class="btn" data-act="ptop" data-v="3">Component 3</button><button type="button" class="btn" data-act="ptop" data-v="4">Component 4</button><button type="button" class="btn" data-act="ptop" data-v="none">None</button></div>
   ${TOPICS.map(t => `<label class="chk"><input type="checkbox" data-pt="${t.id}" ${P.topics.has(t.id) ? "checked" : ""}><span>${shortName(t.id)}</span><small>${QBANK[t.id].length}</small></label>`).join("")}</fieldset>
   <fieldset><legend>Question types</legend>${Object.entries(KIND).map(([k, n]) => `<label class="chk"><input type="checkbox" data-pk="${k}" ${P.kinds.has(k) ? "checked" : ""}><span>${n}</span></label>`).join("")}</fieldset>
@@ -313,6 +315,7 @@ async function render(scroll = true) {
   sitHere = r.name === "sit" ? r.arg : null;
   if (r.name !== "clip") { cq = null; }
   if (r.name !== "ears" || !r.arg) { if (EP.on) earStop(); Y = null; }
+  hearStop();
   if (beatSrc) { try { beatSrc.stop(); } catch { } beatSrc = null; }
   const v = { home: viewHome, topic: () => viewTopic(r.arg), practice: viewPractice, quiz: viewQuiz, listen: viewListen, mistakes: viewMistakes, essays: viewEssays, drills: viewDrills, logic: viewLogic, terms: viewTerms, ears: () => viewEars(r.arg), clip: () => viewClip(r.arg), papers: viewPapers, paper: () => viewPaper(r.arg), sit: () => viewSit(r.arg), session: viewSession }[r.name] || viewHome;
   setTopic(r);

@@ -220,3 +220,4 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 input[type=file]{overflow:hidden;contain:strict;left:0}label.btn{position:relative;overflow:hidden}select{overflow:hidden;text-overflow:ellipsis;min-width:0}.pair,.pairs{min-width:0}
 label.btn:focus-within{outline:3px solid var(--desk);outline-offset:2px}
 .plain .btn{flex:none}.ticks small{display:block;color:var(--g);font-weight:600}
+.hear{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}.hear .btn{min-height:40px;padding:6px 12px}.hear .btn[aria-pressed=true]{background:var(--desk);color:var(--desk-ink)}

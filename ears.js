@@ -242,3 +242,23 @@ const EA = {
   earagain() { Y = newEar(Y.id); render(); nextEar(); },
 };
 document.addEventListener("keydown", e => { if (route().name !== "ears" || !Y || !Y.e || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const n = +e.key; if (n >= 1 && Y.done === null && n <= Y.e.o.length && Y.pair) { e.preventDefault(); EA.earans({ dataset: { i: n - 1 } }); } else if (/^[ab]$/i.test(e.key)) earPlay(Y.e.solo ? "b" : e.key.toLowerCase()); });
+
+/* ───────── "Hear it" buttons in the notes ─────────  topic: { heading: exercise } */
+const HEAR = {
+  fx: { "Reverb types": "rev", "Describing a reverb": "rtime", "Delay types": "delay", "Flange, chorus, phaser and tremolo": "mod", "Distortion": "dirt" },
+  mix: { "EQ shapes": "eqtype", "Where things live": "eq", "Gates, expanders, limiters and de-essers": "dyn", "Automation, balance and mastering": "move" },
+  snd: { "Waveforms": "wave", "Filters and LFOs on a synth": "lfo" }, aud: { "Sequencing": "feel" }, cap: { "Gain structure": "fault" }, rec: { "Analogue equipment": "media" },
+};
+const hearRow = (t, h) => { const e = EBY[(HEAR[t] || {})[h]]; return e ? `<div class="hear noprint" role="group" aria-label="Hear these"><b>Hear it</b>${e.solo ? "" : `<button class="btn" data-act="hear" data-e="${e.id}" data-i="-1" aria-pressed="false">Without</button>`}${e.o.map((o, i) => `<button class="btn" data-act="hear" data-e="${e.id}" data-i="${i}" aria-pressed="false">${o[0]}</button>`).join("")}</div>` : ""; };
+const HP = { e: "", take: null, made: {}, src: null, btn: null, tok: 0 };
+function hearStop() { HP.tok++; if (HP.src) { HP.src.onended = null; try { HP.src.stop(); } catch { } HP.src = null; } if (HP.btn) { HP.btn.setAttribute("aria-pressed", "false"); HP.btn = null; } }
+EA.hear = async b => {
+  const same = HP.btn === b; hearStop(); if (same) return; const tok = HP.tok, e = EBY[b.dataset.e], i = +b.dataset.i;
+  const c = EP.ctx || (EP.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (navigator.audioSession) try { navigator.audioSession.type = "playback"; } catch { } c.resume();
+  HP.btn = b; b.setAttribute("aria-pressed", "true");
+  if (HP.e !== e.id) { HP.e = e.id; HP.take = newTake(e); HP.made = {}; }      // the same notes for every button in a row, so only the effect changes
+  try {
+    const buf = HP.made[i] || (HP.made[i] = i < 0 ? (await renderPair(e, HP.take, 0)).a : (await renderPair(e, HP.take, i)).b); if (tok !== HP.tok) return;
+    const s = HP.src = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.onended = hearStop; s.start();
+  } catch { if (tok === HP.tok) { hearStop(); toast("This browser can't make that sound."); } }
+};

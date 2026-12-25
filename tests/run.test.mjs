@@ -93,3 +93,9 @@ test("the hint for typed answers finds points that are there, and not ones that 
   assert.equal(c("turn the gain up", "High pass filter at about 300–500 Hz"), false);
   assert.equal(c("a bass guitar", "Range of the bass guitar", "Record a bass guitar"), false);
 });
+test("every Hear it row points at a real heading and exercise", () => {
+  const a = boot(); assert.equal(a.run("Object.entries(HEAR).flatMap(([t,m])=>Object.entries(m).filter(([h,e])=>!EBY[e]||!DECKS[t].some(c=>c.h===h)).map(x=>x[0])).join()"), "");
+});
+test("questions answered long ago come back before ones answered today", () => {
+  const a = boot(); assert.equal(a.run(`(()=>{S=blank();const Q=QBANK.fx.slice(0,20),now=Date.now();Q.forEach((q,i)=>S.q[q.id]={got:1,max:1,n:1,at:i<10?now:now-40*864e5});let old=0;for(let i=0;i<200;i++)old+=pick(Q,10).filter(q=>Q.indexOf(q)>=10).length;return old/2000>.95})()`), true);
+});
