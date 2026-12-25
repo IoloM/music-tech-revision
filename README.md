@@ -36,3 +36,7 @@ On the Mac that has the packs folder next to this one, `node serve.mjs` also off
 `node --test tests/run.test.mjs` checks the summary format, topic labels, question ids, grades and saved scores. Run it before every push. After adding questions, run it once with `UPDATE_IDS=1`.
 
 `tests/crawl.js` answers every question right and wrong and opens every page. In a browser tab with no scores saved, run `await import("/tests/crawl.js"); await crawl()`. Try it in Safari as well as Chrome, at phone width: Safari has shown layout bugs that Chrome didn't.
+
+## Mac app
+
+`./build.sh` makes Music Tech.app, with a copy of the site inside, and installs it in `~/Applications`. Run it again after changing the site or the packs. `./build.sh --test` tries out a silent test copy. The code is in `mac/`. The app keeps its own scores, with a copy for each day in `~/Library/Application Support/Music Tech/Score backups`.

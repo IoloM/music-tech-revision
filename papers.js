@@ -1,6 +1,7 @@
 "use strict";
 /* Real past papers. The PDFs and audio are files the user adds; they're kept in this browser and never uploaded. */
 
+const inApp = location.protocol === "musictech:";      // the Mac app, made by build.sh
 /* ───────── files on this device ───────── */
 const PDB = {
   open: () => PDB.p || (PDB.p = new Promise((ok, no) => { const r = indexedDB.open("mt9-papers", 1); r.onupgradeneeded = () => r.result.createObjectStore("files", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => { PDB.p = null; no(r.error); }; })),
@@ -82,7 +83,7 @@ async function addFiles(list, only, say) {
 let packMsg = "";
 const packSay = t => { packMsg = t; const e = $("#packmsg"); if (e) { e.textContent = t; e.hidden = !t; } };
 async function autoPacks() {
-  if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
+  if (!inApp && !["localhost", "127.0.0.1"].includes(location.hostname)) return;
   let list, seen = {}; try { const r = await fetch("packs/index.json"); if (!r.ok) return; list = await r.json(); } catch { return; }
   try { seen = JSON.parse(localStorage.getItem("mt9.packs")) || {}; } catch { }
   const todo = list.filter(p => seen[p.name] !== p.v); if (!todo.length) return;
