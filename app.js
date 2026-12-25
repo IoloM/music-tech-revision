@@ -11,8 +11,10 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; }
   catch { if (!saveFailed) toast("Couldn't save. This browser is blocking storage."); saveFailed = true; }
 }
+/* text typed here in the last moment may not be in what the other tab saved, so put it back */
+function keepTyping() { const x = document.activeElement, d = x && x.dataset, a = d && d.ans && att(route().arg); if (!d || !x.value) return; if (d.draft && S.drafts[d.draft] !== x.value || a && a.state === "sit" && a.ans[d.ans] !== x.value) x.dispatchEvent(new Event("input", { bubbles: true })); }
 /* keep two open tabs in step */
-addEventListener("storage", e => { if (e.key === KEY) { S = load(); drawClock(); if (["home", "session", "papers"].includes(route().name)) render(false); } });
+addEventListener("storage", e => { if (e.key === KEY) { S = load(); keepTyping(); drawClock(); if (["home", "session", "papers"].includes(route().name)) render(false); } });
 
 /* ───────── helpers ───────── */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -54,7 +56,7 @@ setInterval(() => {
   drawClock();
 }, 1000);
 addEventListener("pagehide", save);
-document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { S = load(); rollover(); drawClock(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { if (!saveFailed) S = load(); rollover(); drawClock(); } });
 
 function record(topic, qid, got, max) {
   const s = sess(), t = tp(s, topic); t.n++; t.got += got; t.max += max; touch(s);
@@ -296,11 +298,14 @@ function viewSession() {
 
 /* ───────── routing ───────── */
 function route() { const [n, a] = (location.hash.replace(/^#\/?/, "") || "home").split("/"); return { name: n || "home", arg: a }; }
+let sitHere = null;
 async function render(scroll = true) {
   const r = route();
   if (r.name === "listen" || r.name === "clip") await loadClips();
   if (["papers", "paper", "sit"].includes(r.name)) await loadPaperFiles();
-  if (S.run && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
+  /* leaving the paper stops its clock, but only in the tab that was showing it */
+  if (S.run && sitHere === S.run.k && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
+  sitHere = r.name === "sit" ? r.arg : null;
   if (r.name !== "clip") { cq = null; }
   if (r.name !== "ears" || !r.arg) { if (EP.on) earStop(); Y = null; }
   if (beatSrc) { try { beatSrc.stop(); } catch { } beatSrc = null; }
@@ -328,7 +333,7 @@ const A = {
   five(b) { const ts = b.dataset.t.split(","); const n = Math.max(5, ts.length); const auto = ts.map(t => shuffle(QBANK[t].filter(q => q.o || q.k === "gap" || q.k === "match"))); const out = []; for (let i = 0; out.length < n; i++) out.push(auto[i % ts.length][Math.floor(i / ts.length)]); startQuiz("Quick check", out); },
   opt(b) { const it = Z.items[Z.i], q = it.q, ch = it.opts[+b.dataset.i], ok = ch === q.o[0]; $$(".opt").forEach((x, i) => { x.disabled = true; if (it.opts[i] === q.o[0]) { x.classList.add("ok"); x.insertAdjacentHTML("beforeend", "<span>Right answer</span>"); } else if (x === b) { x.classList.add("no"); x.insertAdjacentHTML("beforeend", "<span>You chose this</span>"); } }); finishQ(ok ? 1 : 0, fb(ok ? 1 : 0, q)); },
   check: checkQ, reveal,
-  allow(b) { const it = Z.items[Z.i], q = it.q; it.got++; Z.res[Z.res.length - 1].got++; amend(q.t, q.id, 1); b.replaceWith("Counted."); $(".fb strong").textContent = it.got === q.m ? "Correct" : `${it.got} out of ${q.m}`; },
+  allow(b) { const it = Z.items[Z.i], q = it.q; it.got++; Z.res[Z.res.length - 1].got++; const d = /^DR:/.test(q.id) && S.dr[q.id.slice(3)]; if (d) d[0]++; amend(q.t, q.id, 1); b.replaceWith("Counted."); $(".fb strong").textContent = it.got === q.m ? "Correct" : `${it.got} out of ${q.m}`; },
   selfmark() { const got = Math.min($$("[data-tick]:checked").length, curMax()); if (cq) { record(clipQ().t, cq, got, clipQ().m); clipDone(`<div class="fb"><strong>${got} out of ${clipQ().m} saved</strong></div>`); } else finishQ(got, `<div class="fb"><strong>${got} out of ${Z.items[Z.i].q.m} saved</strong></div>`); },
   essaymark() { const m = curMax(), v = clampInt($("#emark").value, 0, m); if (v === null) { $("#eerr").textContent = `Enter a whole number from 0 to ${m}.`; $("#emark").focus(); return; } if (cq) { record(clipQ().t, cq, v, m); clipDone(`<div class="fb"><strong>${v} out of ${m} saved</strong></div>`); } else finishQ(v, `<div class="fb"><strong>${v} out of ${m} saved</strong></div>`); },
   next() { Z.i++; render(); },

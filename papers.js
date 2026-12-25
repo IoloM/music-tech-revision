@@ -138,7 +138,7 @@ function startAttempt(key) { S.att[key] = { state: "sit", s: 0, ans: {}, got: {}
 const AWAY = 300; let exSave = 0;
 function runClock(on) { const k = route().arg; S.run = on ? { k, last: Date.now() } : null; save(); drawExam(); }
 setInterval(() => {
-  const r = S.run, a = r && att(r.k); if (!a) return;
+  const r = S.run, a = r && att(r.k); if (!a || sitHere !== r.k) return;      // only the tab showing the paper counts
   const now = Date.now(), gap = (now - r.last) / 1000;
   if (gap > AWAY) { a.away = Math.round(gap); S.run = null; save(); if (route().name === "sit") { drawExam(); } return; }
   a.s += gap; r.last = now; if (document.hidden || ++exSave % 5 === 0) save(); drawExam();
