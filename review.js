@@ -35,4 +35,6 @@ function topicPast(id) {
   return `<section class="card noprint"><h2>In real past papers</h2><p class="gap">${worth.length ? `On average this topic is worth about ${worth.join(" and ")}.` : ""} It has come up in ${plural(l.length, "question part")}. The wording is on the paper itself.</p>
   <details><summary>Show them all</summary><ul class="plain pastq">${l.map(r => { const s = partScore(r); return `<li><span><b>${esc(r.p.label)}</b><br><span class="dimt">${r.name}, ${plural(r.p.m, "mark")}${s ? `. You got ${s.got}` : ""}</span></span><a class="btn" href="#/sit/${r.x.k}-${r.q.n}" data-act="one" data-k="${r.x.k}-${r.q.n}">${s ? "Do again" : "Do it"}</a></li>`; }).join("")}</ul></details></section>`;
 }
-const RA = { redo(b) { const t = b.dataset.t; startQuiz("Mistakes", pick(wrongQs().filter(q => !t || q.t === t), t ? 99 : 20)); } };
+/* questions where you choose the answer an examiner would credit */
+const SCORERS = Object.values(QBY).filter(q => q.k === "mc" && /^‘|Which (sentence|answer|conclusion|statement)|best answer to write/.test(q.q));
+const RA = { scorers() { startQuiz("Which answer scores?", pick(SCORERS, 10)); }, redo(b) { const t = b.dataset.t; startQuiz("Mistakes", pick(wrongQs().filter(q => !t || q.t === t), t ? 99 : 20)); } };

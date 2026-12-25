@@ -484,6 +484,37 @@ QBANK.ess.push(
     "Recording everyone together can give an energetic performance, because the players react to each other. This suits rock, jazz or blues more than a tightly edited pop song.\n\nClose cardioid mics are a sensible choice. They reject sound from behind, so facing each mic away from the drums reduces spill. But in one room, spill can't be avoided. The drums will be loud in the vocal mic, so any compression or high boost on the vocal will also bring up the cymbals. If the singer makes a mistake, it can't be replaced cleanly, because the old line will still be heard in the other mics.\n\nThe wooden floor reflects sound, which adds natural brightness and life. Too much makes the recording unclear, so a rug under the drums would help.\n\nOne close mic on the drum kit is the weakest part. It will favour whichever drum is nearest, and nothing can be balanced or panned afterwards. One mic further away would capture a better balance of the whole kit.\n\nI would record the bass by DI, put the guitar amp in a booth or behind screens, and overdub the final vocal. That keeps the feel of a live take but gives much more control.\n\nOverall the set-up works for a raw, live sound, but it gives too little separation for a polished mix."),
 );
 
+/* Added 25 Dec 2026: pick the answer that would score. Based on what examiners' reports say was too vague. Our own wording. */
+QBANK.mix.push(
+  mc("‘Describe the balance of the vocals.’ Which answer scores?", ["The backing vocals are quieter than the lead", "The lead is in the centre with others at the sides", "The backing vocals have more reverb than the lead", "The vocals are balanced well in the mix"], "Balance means level. Panning and effects are different things, and ‘well’ says nothing."),
+  mc("‘How is the guitar EQ’d?’ Which answer scores?", ["Boosted at around 3 kHz", "It has high EQ on it", "It has been EQ’d to sound better", "The EQ is turned up"], "Say boost or cut, and where. ‘High EQ’ could mean either."),
+  mc("‘Describe the pan position of the tambourine.’ Which answer scores?", ["Hard right", "Panned to one side", "Panned away from the vocal", "It is in the stereo field"], "Left, right or centre, and how far. A number such as +63 also works."),
+  mc("‘State one benefit of sending all the drums to one channel.’ Which answer scores?", ["One compressor can treat the whole kit", "It mixes the drums together", "It makes the drums sound better", "It is a more professional way to work"], "Name what you can now do: one fader, one EQ or one compressor for all of them."),
+);
+QBANK.fx.push(
+  mc("‘Identify the delay.’ You hear four quick repeats that fade. Which answer scores?", ["Tape delay with several repeats", "Slapback delay", "An echo-like effect", "A longer delay"], "Slapback has one repeat. ‘Longer’ could mean the time or the number of repeats, so say which."),
+  mc("‘Describe the reverb on the snare.’ Which answer scores most?", ["Plate, about 2 seconds, quite wet", "There is reverb on the snare", "A big spacious effect", "Reverb, which makes it echo"], "Type, time and wet level: three things that can each earn a mark."),
+  mc("‘Describe the reverb time.’ You think it is about 2 seconds. What should you write?", ["2 seconds", "Between 0.5 and 6 seconds", "Long", "1 second, or it could be 4 seconds"], "If you give a range, examiners have used its middle point. A wide range or two answers can lose the mark."),
+);
+QBANK.snd.push(
+  mc("‘Describe what happens to the synth in the intro.’ Which answer scores most?", ["A low pass filter's cut-off falls, with some resonance", "It fades from bright to dull as it goes on", "The filter changes from high pass to low pass", "There is a filter effect that sweeps across"], "Give the filter type, which way it moves, and the resonance. Those are three separate points."),
+  mc("‘What does the LFO rate control?’ Which answer scores?", ["The speed of the modulation", "How strong the effect is", "The length of the envelope", "The gap before the reverb starts"], "Rate is speed. Depth is how strong it is."),
+);
+QBANK.aud.push(
+  mc("‘Name the three drum sounds in this loop.’ Which answer gets all 3 marks?", ["Kick, clap, closed hi-hat", "Kick, clap, hi-hat", "Drums, clap, cymbal", "Bass, snare, percussion"], "Open and closed hi-hats sound different, so examiners have asked for ‘closed’."),
+  mc("‘Why is there a click at the edit?’ Which answer scores?", ["The wave jumps, because the cut isn't at a zero crossing", "The audio is clipping at the point where it was cut", "The metronome was left on when it was bounced", "The recording has some hiss where the cut was made"], "Clipping means the level is too high. It isn't the word for a click at an edit."),
+);
+QBANK.rec.push(
+  mc("‘What did bouncing mean on a 1960s tape machine?’ Which answer scores?", ["Mixing several tracks onto one free track", "Exporting the finished song as an audio file", "Copying the tape to a second machine as a backup", "Moving a part from one side to the other"], "Read the date in the question. Exporting a file is what it means in a DAW today."),
+  mc("‘Give one problem with bouncing tracks on tape.’ Which answer scores?", ["Hiss builds up each time", "The sound gets worse", "It takes a long time", "The quality is lower"], "Say what gets worse: more hiss, fewer high frequencies, or a balance you can't change."),
+  mc("‘Name one modern digital process on this 2020s vocal.’ Which answer scores?", ["Pitch correction", "Compression", "Reverb", "Double tracking"], "The other three were all used long before digital recording, so they don't answer ‘modern digital’."),
+);
+QBANK.ess.push(
+  mc("‘Analyse the production of the chorus.’ Which sentence earns analysis marks?", ["Backing vocals are panned wide, so the lead stays clear in the centre", "The chorus has backing vocals, a guitar, drums, bass and a synth pad", "The singer goes up to a high note, which makes it more emotional", "Backing vocals are used, and they are panned left and right"], "The last one is knowledge only. Adding what it does for the mix earns the analysis mark."),
+  mc("You aren't sure if a synth uses a sine or a square wave. What is the best answer to write?", ["Square", "Square or sine", "Sine (or maybe square)", "A simple waveform"], "Choose one. If one of two answers is wrong, you usually lose the mark."),
+  mc("You have used all the answer lines but have more to say. What do examiners recommend?", ["Cut weaker points and keep to the space", "Ask for extra paper and write as much as possible", "Write smaller in the margins", "Start the answer again on another page"], "Reports say most extra sheets add vague points after the marks have already been earned."),
+);
+
 /* Outside the AS specification. Hidden, not deleted, because ids use the position. */
 const A_LEVEL_ONLY = { cap: [0, 1, 3, 4, 5, 6, 7, 14, 15], mix: [2, 3, 4, 7, 9, 10, 12, 14, 15], fx: [0, 6, 7, 10, 11], snd: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15], aud: [1, 2, 3, 8, 9, 11, 13, 15], era: [14, 15], rec: [0, 2, 3, 6, 8, 10, 14, 15], gen: [0, 2, 7, 10, 15], stem: [6, 8, 13, 15], ess: [0, 7, 12, 13, 14] };
 for (const t in QBANK) QBANK[t].forEach((q, i) => { q.id = t + i; q.t = t; });
