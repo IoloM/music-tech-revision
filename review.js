@@ -32,7 +32,7 @@ function viewMistakes() {
 /* real exam questions on one topic, newest first */
 function topicPast(id) {
   const l = PARTS.filter(r => r.p.t === id).sort((a, b) => b.x.y - a.x.y || a.x.c - b.x.c), sh = SHARE[id], worth = [3, 4].filter(c => sh[c] >= .5).map(c => `${Math.round(sh[c])} of the ${PAPERS[c].max} marks in Component ${c}`);
-  return `<section class="card"><h2>In real past papers</h2><p class="gap">${worth.length ? `On average this topic is worth about ${worth.join(" and ")}.` : ""} It has come up in ${plural(l.length, "question part")}. The wording is on the paper itself.</p>
+  return `<section class="card noprint"><h2>In real past papers</h2><p class="gap">${worth.length ? `On average this topic is worth about ${worth.join(" and ")}.` : ""} It has come up in ${plural(l.length, "question part")}. The wording is on the paper itself.</p>
   <details><summary>Show them all</summary><ul class="plain pastq">${l.map(r => { const s = partScore(r); return `<li><span><b>${esc(r.p.label)}</b><br><span class="dimt">${r.name}, ${plural(r.p.m, "mark")}${s ? `. You got ${s.got}` : ""}</span></span><a class="btn" href="#/sit/${r.x.k}-${r.q.n}" data-act="one" data-k="${r.x.k}-${r.q.n}">${s ? "Do again" : "Do it"}</a></li>`; }).join("")}</ul></details></section>`;
 }
 const RA = { redo(b) { const t = b.dataset.t; startQuiz("Mistakes", pick(wrongQs().filter(q => !t || q.t === t), t ? 99 : 20)); } };

@@ -53,6 +53,13 @@ cap: [
     "<b>A DI box</b> turns the instrument's unbalanced signal into a balanced one, so it can run down a long XLR with less noise.",
     "<b>Ground lift</b> breaks an earth loop to stop mains hum."],
     t: [["DI", "Direct injection: recording an instrument's signal with no mic"], ["Earth loop", "More than one path to earth, causing hum"], ["Amp simulator", "Plug-in that imitates an amp and speaker"]] },
+  { h: "Headphones, groups and faults", b: [
+    "<b>Singer's headphones:</b> closed-back, both ears covered, at a comfortable level, so the backing doesn't leak into the mic. Give them their own mix, with a little reverb on the voice.",
+    "<b>Several singers on one mic:</b> an arc in front, all the same distance away. Stand shorter singers on a riser. Move a quieter singer slightly closer.",
+    "<b>Buzz or hum on a guitar:</b> an earthing problem, a damaged or unbalanced lead, high gain, or electronics nearby.",
+    "<b>Harsh s sounds:</b> too close, too much compression, or a bright mic. Raise the mic, angle it off-axis, or use a de-esser.",
+    "<b>Mic or DI for a guitar amp?</b> A mic keeps the real amp and speaker, valve distortion and spring reverb. DI has no room sound or spill."],
+    t: [["Closed-back headphones", "Sealed around the ear, so little sound leaks out"], ["Talkback", "Lets the engineer speak to the player through the headphones"], ["Monitor mix", "The balance a player hears while recording"]] },
 ],
 mix: [
   { h: "EQ shapes", d: ["eq"], b: [
@@ -140,6 +147,11 @@ fx: [
     "<b>Bit-crushing:</b> lowers the digital quality on purpose. Gritty and harsh.",
     "<b>Other lo-fi:</b> vinyl crackle, vocal distortion, and ambient or found sound."],
     t: [["Found sound", "Everyday noises recorded and used in music"], ["Bit-crusher", "Reduces bit depth or sample rate to add grit"]] },
+  { h: "Hardware or plug-in?", b: [
+    "<b>Plug-ins:</b> use the same one on many tracks, save the settings with the song, automate them, and lock them to the tempo. No cables and no added noise.",
+    "<b>Hardware:</b> hands-on controls, and its small faults are often the sound people want, such as tape repeats that get duller.",
+    "Tape delay and plate reverb plug-ins copy those faults on purpose."],
+    t: [["Tempo sync", "The effect follows the song's speed, so repeats stay in time"], ["Recall", "Getting exactly the same settings back later"]] },
 ],
 snd: [
   { h: "Frequency and amplitude", b: [
@@ -218,6 +230,13 @@ aud: [
     "<b>Velocity</b> is how hard a note is hit, from 0 to 127. Louder on beats 1 and 3 gives accents. Small differences sound human.",
     "<b>Piano roll:</b> notes as bars. <b>List editor:</b> the same notes as rows of numbers."],
     t: [["Snap / grid", "Makes edits jump to exact beats"], ["Velocity", "How hard a MIDI note is played, 0–127"], ["Swing", "Delaying every other note for a shuffled feel"]] },
+  { h: "Played, programmed or sampled", b: [
+    "<b>Synth or MIDI bass:</b> fix the notes, timing and length afterwards, and change the sound at any time. It stays in tune and needs no mic or amp.",
+    "<b>Real bass or drums:</b> slides, fret noise, and small changes in tone and timing that sound human.",
+    "<b>One channel for each drum:</b> its own level, pan, EQ, compression, gate and effects. You can also mute it or export it.",
+    "<b>Why not hard quantise?</b> It can remove the groove, or stop a part fitting with others that were played freely.",
+    "<b>Old drum machines:</b> few sounds, short patterns, often one mono output, and hard to sync. A plug-in fixes all four."],
+    t: [["Groove", "The small timing and accent changes that make a rhythm feel good"], ["Humanise", "Add small random changes to timing or velocity"], ["Accent", "Makes chosen hits louder"]] },
 ],
 era: [
   { h: "The five eras in the specification", d: ["eras"], b: [

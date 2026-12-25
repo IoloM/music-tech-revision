@@ -217,10 +217,10 @@ function viewTopic(id) {
   const t = T[id]; if (!t) return viewHome();
   const [a, b] = nameParts(t.label), next = TOPICS[(TOPICS.indexOf(t) + 1) % TOPICS.length];
   return `<h1>${a}</h1><p class="lead">${b ? b + "<br>" : ""}${PAPERS[t.paper].name}</p>
-  <div class="row">${rag(id)}<button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><button class="btn" data-act="hidedefs" aria-pressed="${hideDefs}">${hideDefs ? "Show definitions" : "Hide definitions to test yourself"}</button></div>
+  <div class="row">${rag(id)}<button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><button class="btn" data-act="hidedefs" aria-pressed="${hideDefs}">${hideDefs ? "Show definitions" : "Hide definitions to test yourself"}</button><button class="btn" data-act="print">Print these notes</button></div>
   <ul class="toc gap">${DECKS[id].map((c, i) => `<li><a href="#c${i}" data-act="jump" data-i="${i}">${c.h}</a></li>`).join("")}</ul>
   ${DECKS[id].map((c, i) => `<section class="card" id="c${i}"><h2>${c.h}</h2>${(c.d || []).map(d => `<div class="dia">${D[d]()}</div>`).join("")}<ul>${c.b.map(x => `<li>${x}</li>`).join("")}</ul>${c.t ? `<dl class="terms">${c.t.map(termHTML).join("")}</dl>` : ""}</section>`).join("")}
-  ${TRY[id] ? `<section class="card"><h2>Other practice</h2><div class="row gap">${TRY[id].map(([h, n]) => `<a class="btn" href="#/${h}">${n}</a>`).join("")}</div></section>` : ""}
+  ${TRY[id] ? `<section class="card noprint"><h2>Other practice</h2><div class="row gap">${TRY[id].map(([h, n]) => `<a class="btn" href="#/${h}">${n}</a>`).join("")}</div></section>` : ""}
   ${topicPast(id)}
   <div class="row gap"><button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><a class="btn" href="#/topic/${next.id}">Next: ${shortName(next.id)}</a></div>`;
 }
@@ -321,6 +321,7 @@ addEventListener("hashchange", () => { if (/^#c\d+$/.test(location.hash)) return
 
 /* ───────── actions ───────── */
 const A = {
+  print() { if (hideDefs) { hideDefs = false; render(false); } window.print(); },
   rag(b) { const { t, c } = b.dataset; if (S.conf[t] === c) delete S.conf[t]; else S.conf[t] = c; save(); $$(`[data-act=rag][data-t=${t}]`).forEach(x => x.setAttribute("aria-pressed", S.conf[t] === x.dataset.c)); },
   quick() { startQuiz("Quick 10", pick(weakTopics().slice(0, 4).flatMap(t => QBANK[t]).filter(q => q.k !== "essay"), 10)); },
   quiz1(b) { const t = b.dataset.t; startQuiz(shortName(t), pick(QBANK[t].filter(q => q.k !== "essay"), 10)); },

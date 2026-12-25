@@ -213,5 +213,6 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 /* Logic jobs and key terms */
 .jobs{display:grid;gap:10px}.job{margin:0}.job summary{cursor:pointer}.job summary small{display:block;color:var(--dim);margin-top:2px}.job h3{margin:14px 0 4px}.job li{margin:6px 0}
 .fcard .mean{font-size:1.15rem;margin:12px 0 18px}.find{display:block;margin:24px 0 12px}.find input{display:block;width:100%;max-width:420px;margin-top:6px}
-.terms>div{padding:10px 0;border-top:1px solid var(--line)}.terms dt{font-weight:700}.terms dd{margin:2px 0 0}
 .wrote{margin-top:8px;font-weight:400}.wrote p{margin:8px 0}
+/* printing notes */
+@media print{:root{color-scheme:light;--bg:#fff;--panel:#fff;--well:#eee;--ink:#000;--dim:#333;--line:#999;--desk:#2f5163;--desk-ink:#fff;--soft:#ddd;--r:#b3261e;font-size:11px}body{background:#fff!important;color:#000!important;font-size:11px;line-height:1.35}.noprint{display:none!important}.card li,.card .terms>div{margin:2px 0;padding-block:2px}.dia svg{max-height:150px}.top,nav,.toc,#toast,.rag,button,.btn,#main .row{display:none!important}#main{padding:0;max-width:none}.card{break-inside:avoid;background:#fff!important;border:0;border-top:1px solid #999;border-radius:0;padding:10px 0;margin:0;color:#000}.card *{color:#000!important}details>*{display:block}}
