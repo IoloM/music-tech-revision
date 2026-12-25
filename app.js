@@ -3,7 +3,7 @@
 const KEY = "mt9.v1";
 const blank = () => ({ v: 1, conf: {}, q: {}, sess: null, hist: [], drafts: {}, att: {}, run: null });
 /* fill in anything missing or damaged, and keep a copy of a save that can't be read instead of writing over it */
-function tidy(d) { const b = blank(), o = Object.assign({}, b, d), obj = v => v && typeof v === "object" && !Array.isArray(v); for (const k of ["conf", "q", "drafts", "att"]) if (!obj(o[k])) o[k] = b[k]; if (!Array.isArray(o.hist)) o.hist = []; const ok = s => obj(s) && obj(s.topics) && Array.isArray(s.papers) && s.date; o.hist = o.hist.filter(ok); if (o.sess && !ok(o.sess)) o.sess = null; return o; }
+function tidy(d) { const b = blank(), o = Object.assign({}, b, d), obj = v => v && typeof v === "object" && !Array.isArray(v); for (const k of ["conf", "q", "drafts", "att"]) if (!obj(o[k])) o[k] = b[k]; for (const k of ["dr", "kt", "wrote", "ear"]) if (k in o && !obj(o[k])) delete o[k]; if (!Array.isArray(o.hist)) o.hist = []; const ok = s => obj(s) && obj(s.topics) && Array.isArray(s.papers) && s.date; o.hist = o.hist.filter(ok); if (o.sess && !ok(o.sess)) o.sess = null; return o; }
 function load() { const raw = localStorage.getItem(KEY); try { return tidy(JSON.parse(raw || "{}")); } catch { try { localStorage.setItem(KEY + ".damaged", raw); } catch { } return blank(); } }
 let S = load();
 let saveFailed = false;
@@ -163,6 +163,8 @@ function viewQuiz() {
 function finishQ(got, extra) {
   const it = Z.items[Z.i], q = it.q; if (it.done) return; it.done = true; it.got = got;
   if (/^DR:/.test(q.id)) { const d = S.dr || (S.dr = {}), s = d[q.id.slice(3)] || (d[q.id.slice(3)] = [0, 0]); s[0] += got; s[1]++; }
+  /* a marked answer leaves the box, so the next try starts blank. Essays are kept to read again. */
+  const wrote = S.drafts[q.id]; if (wrote) { clearTimeout(draftT); if (q.k === "essay") (S.wrote || (S.wrote = {}))[q.id] = { text: wrote, got, at: Date.now() }; delete S.drafts[q.id]; }
   record(q.t, q.id, got, q.m); Z.res.push({ q, got });
   $("#qfoot").innerHTML = `${extra || ""}<div class="row gap"><button class="btn main" data-act="next">${Z.i + 1 < Z.items.length ? "Next question" : "See results"}</button></div>`;
   const b = $('[data-act="next"]'); b.focus({ preventScroll: true }); $("#qfoot").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -208,6 +210,7 @@ function viewHome() {
   ${p === 4 ? `<p>Pearson examines AoS3 history in Component 3, so revise the two AoS3 topics before that paper too.</p>` : ""}
   <ul class="strips">${TOPICS.filter(t => t.paper === p).map(t => { const [a, b] = nameParts(t.label); return `<li class="strip"><a class="name" href="#/topic/${t.id}"><b>${a}</b><small>${b}</small></a>${meter(t.id)}${rag(t.id)}<div class="row acts"><a class="btn" href="#/topic/${t.id}">Revise</a><button class="btn" data-act="quiz1" data-t="${t.id}">Practise</button></div></li>`; }).join("")}</ul></section>`).join("")}`;
 }
+const TRY = { cap: [["essays", "Essays"]], mix: [["drills", "Graphs and sums"], ["ears", "Ear training"], ["logic", "Logic jobs"]], fx: [["drills", "Delay time sums"], ["ears", "Ear training"]], snd: [["ears", "Ear training"]], aud: [["drills", "Quantise grids"], ["logic", "Logic jobs"]], gen: [["drills", "Drum patterns"]], stem: [["logic", "Logic jobs"]], ess: [["essays", "Essays"]] };
 let hideDefs = false;
 const termHTML = ([k, v]) => `<div><dt>${k}</dt><dd>${hideDefs ? `<button class="hid" data-act="showdef" data-d="${esc(v)}">Show</button>` : v}</dd></div>`;
 function viewTopic(id) {
@@ -217,10 +220,11 @@ function viewTopic(id) {
   <div class="row">${rag(id)}<button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><button class="btn" data-act="hidedefs" aria-pressed="${hideDefs}">${hideDefs ? "Show definitions" : "Hide definitions to test yourself"}</button></div>
   <ul class="toc gap">${DECKS[id].map((c, i) => `<li><a href="#c${i}" data-act="jump" data-i="${i}">${c.h}</a></li>`).join("")}</ul>
   ${DECKS[id].map((c, i) => `<section class="card" id="c${i}"><h2>${c.h}</h2>${(c.d || []).map(d => `<div class="dia">${D[d]()}</div>`).join("")}<ul>${c.b.map(x => `<li>${x}</li>`).join("")}</ul>${c.t ? `<dl class="terms">${c.t.map(termHTML).join("")}</dl>` : ""}</section>`).join("")}
+  ${TRY[id] ? `<section class="card"><h2>Other practice</h2><div class="row gap">${TRY[id].map(([h, n]) => `<a class="btn" href="#/${h}">${n}</a>`).join("")}</div></section>` : ""}
   ${topicPast(id)}
   <div class="row gap"><button class="btn main" data-act="quiz1" data-t="${id}">Practise this topic</button><a class="btn" href="#/topic/${next.id}">Next: ${shortName(next.id)}</a></div>`;
 }
-const P = { topics: new Set(TOPICS.map(t => t.id)), kinds: new Set(Object.keys(KIND)), n: "10", missed: false };
+const P = { topics: new Set(TOPICS.map(t => t.id)), kinds: new Set(Object.keys(KIND).filter(k => k !== "essay")), n: "10", missed: false };
 function viewPractice() {
   const pool = practicePool();
   return `<h1>Practice</h1><p class="lead">Questions you haven't seen or got wrong come up first.</p><div class="row" style="margin-bottom:18px"><a class="btn" href="#/drills">Graphs and sums</a><a class="btn" href="#/terms">Key terms</a><a class="btn" href="#/essays">Essays</a><a class="btn" href="#/logic">Logic jobs</a><a class="btn" href="#/ears">Ear training</a>${mistakeLink()}</div>

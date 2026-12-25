@@ -1,6 +1,7 @@
 "use strict";
 /* Mistakes page, and the real exam questions listed on each topic page. All worked out from saved scores. */
-const wrongQs = () => Object.values(QBY).filter(q => S.q[q.id] && S.q[q.id].got < S.q[q.id].max);
+/* essays aren't mistakes: almost nobody gets 16, so they have their own page */
+const wrongQs = () => Object.values(QBY).filter(q => q.k !== "essay" && S.q[q.id] && S.q[q.id].got < S.q[q.id].max);
 /* every part of every paper, with your latest mark if you have one */
 const PARTS = Object.values(EXAMS).flatMap(x => x.q.flatMap(q => q.parts.map(p => ({ x, q, p, key: `PP:${x.k}:${pid(q, p)}`, name: `C${x.c} ${x.y}, Question ${q.n}${partName(p.id) ? " " + partName(p.id) : ""}` }))));
 const partScore = r => S.q[r.key];

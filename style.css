@@ -214,3 +214,4 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 .jobs{display:grid;gap:10px}.job{margin:0}.job summary{cursor:pointer}.job summary small{display:block;color:var(--dim);margin-top:2px}.job h3{margin:14px 0 4px}.job li{margin:6px 0}
 .fcard .mean{font-size:1.15rem;margin:12px 0 18px}.find{display:block;margin:24px 0 12px}.find input{display:block;width:100%;max-width:420px;margin-top:6px}
 .terms>div{padding:10px 0;border-top:1px solid var(--line)}.terms dt{font-weight:700}.terms dd{margin:2px 0 0}
+.wrote{margin-top:8px;font-weight:400}.wrote p{margin:8px 0}
