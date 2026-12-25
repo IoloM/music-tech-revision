@@ -212,8 +212,12 @@ const rag = id => `<div class="rag" role="group" aria-label="Confidence">${[["r"
 const meter = id => { const a = allTime(id); return `<div class="meter"><i aria-hidden="true"><b style="width:${a.acc || 0}%"></b></i>${a.acc === null ? "No questions yet" : `${a.acc}% over ${plural(a.n, "question")}`}</div>`; };
 
 const mistakeLink = () => { const n = wrongQs().length + PARTS.filter(r => partScore(r) && partScore(r).got < r.p.m).length; return n ? `<a class="btn" href="#/mistakes">Mistakes to fix (${n})</a>` : ""; };
+/* Safari deletes a site's saved data after 7 days of use without a visit. Apps on the Home Screen or in the Dock are exempt, but keep their own separate scores. */
+const agent = navigator.userAgent || "", inSafari = /Safari\//.test(agent) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android|Electron/.test(agent) && !navigator.standalone && !(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+const onPhone = /iPhone|iPad|iPod/.test(agent) || /Mac/.test(agent) && navigator.maxTouchPoints > 1;
+const safariNote = () => `<p><b>Safari can delete your scores</b> if you use it for 7 days without opening this site. To stop that:</p><ol><li>Save a backup file from the Session page.</li><li>${onPhone ? "Tap Share, then Add to Home Screen" : "Choose File, then Add to Dock"}.</li><li>Open the app from there and restore the backup. It keeps its own scores, so always use that one from then on.</li></ol>`;
 function viewHome() {
-  return `<h1>AS Music Technology revision</h1><p class="lead">The two written papers for AS (8MT0). Read a deck, answer questions, then copy your summary into the planner.</p>
+  return `${inSafari && !S.seen7 && (S.hist.length || hasWork(S.sess)) ? `<div class="note">${safariNote()}<div class="row"><a class="btn" href="#/session">Go to Session</a><button class="btn bare" data-act="seen7">Don't show this again</button></div></div>` : ""}<h1>AS Music Technology revision</h1><p class="lead">The two written papers for AS (8MT0). Read a deck, answer questions, then copy your summary into the planner.</p>
   <div class="row"><button class="btn main" data-act="quick">Quick 10 on my weakest topics</button>${S.hist.length || hasWork(S.sess) ? "" : `<span class="dimt">With no scores yet, this starts as a mix.</span>`}${mistakeLink()}</div>
   ${[3, 4].map(p => `<section class="paper"><h2>${PAPERS[p].name}: ${PAPERS[p].title}</h2><p>${PAPERS[p].max} marks, ${PAPERS[p].time}. ${PAPERS[p].shape}</p>
   ${p === 4 ? `<p>Pearson examines AoS3 history in Component 3, so revise the two AoS3 topics before that paper too.</p>` : ""}
@@ -300,7 +304,7 @@ function viewSession() {
   <pre id="sumtext">${esc(x.text)}</pre><div class="row"><button class="btn ${again ? "" : "main"}" data-act="copy">Copy summary</button><button class="btn ${again ? "main" : ""}" data-act="finish">Finish session</button></div></section>`
     : `<p class="lead">Nothing yet. Open a deck or answer a question, and the clock starts.</p><a class="btn main" href="#/">Choose a topic</a>`}
   ${S.hist.length ? `<section class="card"><h2>Earlier sessions</h2><div class="scroll"><table><tr><th>Date</th><th class="n">Minutes</th><th class="n">Questions</th><th class="n">Accuracy</th><th></th></tr>${S.hist.map((h, i) => { const v = Object.values(h.topics), n = v.reduce((a, t) => a + t.n, 0), acc = pct(v.reduce((a, t) => a + t.got, 0), v.reduce((a, t) => a + t.max, 0)); return `<tr><td>${nice(h.date)}${h.papers.length ? `<br><span class="dimt">${h.papers.map(p => `C${p.c} ${p.y}`).join(", ")}</span>` : ""}</td><td class="n">${summary(h).minutes}</td><td class="n">${n}</td><td class="n">${acc === null ? "–" : acc + "%"}</td><td class="n"><button class="btn bare" data-act="copyold" data-i="${i}">${h.copied ? "Copy again" : "Copy (not copied yet)"}</button></td></tr>`; }).reverse().join("")}</table></div></section>` : ""}
-  <section class="card"><h2>Backup</h2><p class="gap">Your history is stored only in this browser. Save a file now and then, or use one to move to another device. Audio clips aren't included.</p><div id="maccopies"></div><div class="row"><button class="btn" data-act="backup">Save backup file</button><label class="btn" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json" data-restore style="position:absolute;width:1px;height:1px;opacity:0"></label></div></section>`;
+  <section class="card"><h2>Backup</h2><p class="gap">Your history is stored only in this browser. Save a file now and then, or use one to move to another device. Audio clips aren't included.</p>${inSafari ? safariNote() : ""}<div id="maccopies"></div><div class="row"><button class="btn" data-act="backup">Save backup file</button><label class="btn" style="cursor:pointer">Restore from file<input type="file" accept="application/json,.json" data-restore style="position:absolute;width:1px;height:1px;opacity:0"></label></div></section>`;
 }
 
 /* ───────── routing ───────── */
@@ -334,6 +338,7 @@ addEventListener("hashchange", () => { if (/^#c\d+$/.test(location.hash)) return
 
 /* ───────── actions ───────── */
 const A = {
+  seen7(b) { S.seen7 = 1; save(); b.closest(".note").remove(); },
   print() { if (hideDefs) { hideDefs = false; render(false); } window.print(); },
   rag(b) { const { t, c } = b.dataset; if (S.conf[t] === c) delete S.conf[t]; else S.conf[t] = c; save(); $$(`[data-act=rag][data-t=${t}]`).forEach(x => x.setAttribute("aria-pressed", S.conf[t] === x.dataset.c)); },
   quick() { startQuiz("Quick 10", pick(weakTopics().slice(0, 4).flatMap(t => QBANK[t]).filter(q => q.k !== "essay"), 10)); },
@@ -442,6 +447,7 @@ async function showCopies() {
 /* scores gone, but this Mac has a copy: say so on the front page */
 async function offerCopy() { if (!onMac || hasWork(S.sess) || S.hist.length) return; try { const l = await (await fetch("scores")).json(), c = l.sort((a, b) => b.sessions - a.sessions)[0]; if (c && c.sessions && route().name === "home") $("#main").insertAdjacentHTML("afterbegin", `<div class="note"><p>There are no scores in this browser, but this Mac has a copy from ${nice(c.name.slice(-15, -5))} with ${plural(c.sessions, "session")}.</p><button class="btn" data-act="usecopy" data-f="${esc(c.name)}">Restore it</button></div>`); } catch { } }
 
+if (S.hist.length && navigator.storage && navigator.storage.persist && !/Firefox/.test(agent)) navigator.storage.persist().catch(() => { });      // Firefox would show a pop-up
 rollover(); countOldSets(); render(false); offerCopy();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => { });
 autoPacks();

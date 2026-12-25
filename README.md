@@ -13,6 +13,13 @@ Plain HTML, CSS and JavaScript with no build step, no accounts and no tracking. 
 | `diagrams.js` | Diagrams, drawn as SVG |
 | `exams.js` | Structure of the 2018–2025 AS papers: parts, marks, topics and links. No question wording |
 | `papers.js` | Past paper mode: loading files, PDF viewer, paper clock, marking |
+| `grades.js` | Grade boundaries, predicted grade and graph |
+| `ears.js` | Ear training and the "Hear it" buttons. Every sound is made in the browser |
+| `review.js` | Mistakes page, and past paper questions by topic |
+| `essays.js` | Essay practice and the writing check, which uses word lists |
+| `drills.js` | Graph, delay time and drum grid questions, made up fresh each time |
+| `logic.js` | Steps for the practical jobs in Logic, and key-term flashcards |
+| `sw.js` | Offline copy. Change the cache name every time you publish, and list any new file |
 | `vendor/` | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 (Apache 2.0) and its fonts |
 | `app.js` | Timer, marking, sessions and the planner summary |
 
@@ -27,3 +34,5 @@ On the Mac that has the packs folder next to this one, `node serve.mjs` also off
 ## Tests
 
 `node --test tests/run.test.mjs` checks the summary format, topic labels, question ids, grades and saved scores. Run it before every push. After adding questions, run it once with `UPDATE_IDS=1`.
+
+`tests/crawl.js` answers every question right and wrong and opens every page. In a browser tab with no scores saved, run `await import("/tests/crawl.js"); await crawl()`. Try it in Safari as well as Chrome, at phone width: Safari has shown layout bugs that Chrome didn't.
