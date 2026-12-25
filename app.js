@@ -260,9 +260,17 @@ let clips = [], clipsReady = null, urls = {};
 const loadClips = () => clipsReady || (clipsReady = DB.run("readonly", s => s.getAll()).then(r => { clips = r; }).catch(() => { toast("Clips can't be saved in this browser, but they'll work until you close the tab."); }));
 const clipURL = c => urls[c.id] || (urls[c.id] = URL.createObjectURL(c.blob));
 const clipName = c => esc(c.title) + (c.artist ? `, ${esc(c.artist)}` : "") + (c.year ? ` (${c.year})` : "");
+/* songs already here for past papers can be used too, once you've marked the question they belong to */
+const paperClips = () => Object.values(EXAMS).filter(x => x.songs).sort((a, b) => b.y - a.y).flatMap(x => x.songs.map((s, i) => { const q = x.q.find(q => q.tracks && q.tracks.includes(i + 1)); return { id: `P${x.k}T${i + 1}`, file: `${x.k}/T${i + 1}`, title: s.title, artist: s.artist, year: s.year || "", from: `C3 ${x.y}`, ok: q && q.parts.some(p => S.q[`PP:${x.k}:${pid(q, p)}`]) }; })).filter(c => c.ok && has(c.file));
+const allClips = () => [...clips, ...paperClips()], findClip = id => allClips().find(c => c.id === id);
+async function readyClip(id) { const c = id && findClip(id); if (c && c.file && !urls[c.id]) try { urls[c.id] = await fileURL(c.file); } catch { } }
+const decadeSongs = () => allClips().filter(c => c.year);
 function viewListen() {
+  const pc = paperClips(), years = decadeSongs().length;
   return `<h1>Listening</h1><p class="lead">Train your ears on single effects, then use them on real songs.</p>
   <section class="card"><h2>Ear training</h2><p class="gap">Name the reverb, delay, EQ, compressor or waveform you hear. ${EARS.length} exercises, no files needed.</p><div class="row"><a class="btn main" href="#/ears">Choose an exercise</a><a class="btn" href="#/ears/mixed">Mixed 10</a></div></section>
+  ${years > 2 ? `<section class="card"><h2>Guess the decade</h2><p class="gap">A song from your collection plays with its name hidden. Name the decade, then the evidence.</p><button class="btn main" data-act="guess">Play a mystery song</button></section>` : ""}
+  ${pc.length ? `<h2 style="margin-top:34px">Songs from papers you've done</h2><p class="lead">Practise describing the production, or compare any two.</p><details class="card"><summary>Show ${plural(pc.length, "song")}</summary><ul class="plain gap">${pc.map(c => `<li><span><b>${esc(c.title)}</b><br><span class="dimt">${esc(c.artist)}${c.year ? `, ${c.year}` : ""}. ${c.from}</span></span><a class="btn" href="#/clip/${c.id}">Listen</a></li>`).join("")}</ul></details>` : ""}
   <h2 style="margin-top:34px">Your own songs</h2><p class="lead">Load tracks and answer Component 3 style questions about them. They stay on this device and are never uploaded.</p>
   <label class="btn" style="cursor:pointer">Add audio files<input type="file" accept="audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac" multiple data-clipfile style="position:absolute;width:1px;height:1px;opacity:0"></label>
   ${clips.length ? `<ul class="strips gap">${clips.map(c => `<li class="strip"><a class="name" href="#/clip/${c.id}"><b>${esc(c.title)}</b><small>${[c.artist, c.year].filter(Boolean).map(esc).join(", ") || "No details added"}</small></a><span></span><button class="btn bare" data-act="delclip" data-id="${c.id}">Remove</button><div class="row acts"><a class="btn" href="#/clip/${c.id}">Listen</a></div></li>`).join("")}</ul>`
@@ -270,15 +278,15 @@ function viewListen() {
 }
 let cq = null, cmpId = "";
 function viewClip(id) {
-  const c = clips.find(x => x.id === id); if (!c) return `<h1>Clip not found</h1><p class="lead">It may have been removed from this device.</p><a class="btn main" href="#/listen">Back to clips</a>`;
-  const other = clips.find(x => x.id === cmpId && x.id !== id);
+  const c = findClip(id); if (!c) return `<h1>Clip not found</h1><p class="lead">It may have been removed from this device.</p><a class="btn main" href="#/listen">Back to clips</a>`;
+  const other = cmpId !== id && findClip(cmpId), rest = allClips().filter(x => x.id !== id);
   const aud = (x, n) => `<h2 ${n ? 'class="gap"' : ""} style="font-size:1.1rem">${clipName(x)}</h2><audio controls preload="metadata" src="${clipURL(x)}" data-aud="${n}"></audio><div class="row"><button class="btn" data-act="seek" data-n="${n}" data-s="-5">Back 5 s</button><button class="btn" data-act="seek" data-n="${n}" data-s="5">On 5 s</button></div>`;
   let body;
   if (cq) body = clipQuestion(c);
   else body = `<h2>Questions</h2><ul class="strips" style="margin-top:12px">${c.year ? `<li class="strip"><span class="name"><b>Which decade is it from?</b><small>Marked automatically from the year you entered</small></span><span class="meter">1 mark</span><span></span><button class="btn" data-act="clipq" data-q="dec">Answer</button></li>` : ""}
     ${CLIPQ.map(q => `<li class="strip"><span class="name"><b>${q.q}</b><small>${shortName(q.t)}</small></span><span class="meter">${plural(q.m, "mark")}</span><span></span><button class="btn" data-act="clipq" data-q="${q.id}">Answer</button></li>`).join("")}</ul>
-    <section class="card"><h2>Compare with another clip</h2><p class="gap">Like Section B, Question 5: 16 marks.</p>${clips.length > 1 ? `<div class="row"><select data-cmp aria-label="Second clip"><option value="">Choose a clip…</option>${clips.filter(x => x.id !== id).map(x => `<option value="${x.id}" ${x.id === cmpId ? "selected" : ""}>${clipName(x)}</option>`).join("")}</select><button class="btn main" data-act="clipq" data-q="LC">Compare</button></div>` : `<p class="dimt">Add a second clip to use this.</p>`}</section>
-    <details class="card"><summary>Clip details</summary><form class="form gap" data-form="clip" data-id="${id}"><label>Title<input type="text" name="title" required value="${esc(c.title)}"></label><label>Artist<input type="text" name="artist" value="${esc(c.artist)}"></label><label>Year<input type="number" name="year" min="1900" max="2100" value="${esc(c.year)}"></label><button class="btn">Save details</button></form></details>`;
+    <section class="card"><h2>Compare with another clip</h2><p class="gap">Like Section B, Question 5: 16 marks.</p>${rest.length ? `<div class="row"><select data-cmp aria-label="Second clip"><option value="">Choose a clip…</option>${rest.map(x => `<option value="${x.id}" ${x.id === cmpId ? "selected" : ""}>${clipName(x)}</option>`).join("")}</select><button class="btn main" data-act="clipq" data-q="LC">Compare</button></div>` : `<p class="dimt">Add a second clip to use this.</p>`}</section>
+    ${c.file ? "" : `<details class="card"><summary>Clip details</summary><form class="form gap" data-form="clip" data-id="${id}"><label>Title<input type="text" name="title" required value="${esc(c.title)}"></label><label>Artist<input type="text" name="artist" value="${esc(c.artist)}"></label><label>Year<input type="number" name="year" min="1900" max="2100" value="${esc(c.year)}"></label><button class="btn">Save details</button></form></details>`}`;
   return `<h1 class="lead"><a href="#/listen">Clips</a></h1><div class="player">${cq === "dec" ? aud({ ...c, artist: "", year: "", title: "Mystery clip" }, 0) : aud(c, 0)}${cq === "LC" && other ? aud(other, 1) : ""}</div><div id="clipbody">${body}</div>`;
 }
 const clipQ = () => cq === "LC" ? CLIPCOMPARE : CLIPQ.find(q => q.id === cq);
@@ -312,7 +320,7 @@ function route() { const [n, a] = (location.hash.replace(/^#\/?/, "") || "home")
 let sitHere = null;
 async function render(scroll = true) {
   const r = route();
-  if (r.name === "listen" || r.name === "clip") await loadClips();
+  if (r.name === "listen" || r.name === "clip") { await Promise.all([loadClips(), loadPaperFiles()]); if (r.name === "clip") { await readyClip(r.arg); await readyClip(cmpId); } }
   if (["papers", "paper", "sit"].includes(r.name)) await loadPaperFiles();
   /* leaving the paper stops its clock, but only in the tab that was showing it */
   if (S.run && sitHere === S.run.k && !(r.name === "sit" && r.arg === S.run.k)) { S.run = null; save(); }
@@ -358,10 +366,11 @@ const A = {
   ptop(b) { const v = b.dataset.v; P.topics = new Set(TOPICS.filter(t => v === "all" || String(t.paper) === v).map(t => t.id)); $$("[data-pt]").forEach(x => x.checked = P.topics.has(x.dataset.pt)); syncPractice(); },
   async delclip(b) { const c = clips.find(x => x.id === b.dataset.id); if (!confirm(`Remove “${c.title}” from this app? Your original file isn't affected.`)) return; await DB.run("readwrite", s => s.delete(c.id)).catch(() => { }); clips = clips.filter(x => x !== c); if (urls[c.id]) { URL.revokeObjectURL(urls[c.id]); delete urls[c.id]; } render(false); },
   seek(b) { const a = $(`[data-aud="${b.dataset.n}"]`); a.currentTime = Math.max(0, a.currentTime + Number(b.dataset.s)); },
-  clipq(b) { if (b.dataset.q === "LC" && !cmpId) { toast("Choose a second clip first."); $("[data-cmp]").focus(); return; } cq = b.dataset.q; clipSwap(); },
+  async clipq(b) { if (b.dataset.q === "LC" && !findClip(cmpId)) { toast("Choose a second clip first."); $("[data-cmp]").focus(); return; } if (b.dataset.q === "LC") await readyClip(cmpId); cq = b.dataset.q; clipSwap(); },
+  guess() { const l = decadeSongs(), now = route().arg, c = one(l.filter(x => x.id !== now)); cq = "dec"; location.hash = "#/clip/" + c.id; },
   clipback() { cq = null; clipSwap(); },
   cliprev() { const q = clipQ(); $("#qfoot").innerHTML = q.essay ? `<h3>What a strong answer covers</h3><ul>${q.points.map(p => `<li>${p}</li>`).join("")}</ul>${markForm(q, q.points, q.m, true)}` : markForm(q, q.points, q.m, false); },
-  dec(b) { const c = clips.find(x => x.id === route().arg), y = Math.floor(c.year / 10) * 10, ok = +b.dataset.d === y; $$("[data-act=dec]").forEach(x => x.disabled = true); record("era", "DEC", ok ? 1 : 0, 1); clipDone(`<div class="fb"><strong>${ok ? "Correct" : "Not this time"}</strong><p>${clipName(c)}. Now list the evidence that points to the ${y}s.</p></div>`); },
+  dec(b) { const c = findClip(route().arg), y = Math.floor(c.year / 10) * 10, ok = +b.dataset.d === y; $$("[data-act=dec]").forEach(x => x.disabled = true); record("era", "DEC", ok ? 1 : 0, 1); clipDone(`<div class="fb"><strong>${ok ? "Correct" : "Not this time"}</strong><p>${clipName(c)}. Now list the evidence that points to the ${y}s.</p>${decadeSongs().length > 2 ? `<button class="btn" data-act="guess">Another mystery song</button>` : ""}</div>`); },
   async copy() { const s = S.sess, ok = await copyText(summary(s).text); if (!ok) { toast("Couldn't copy. Select the text and copy it yourself."); return; } s.copied = Date.now(); save(); render(false); toast("Summary copied"); },
   async copyold(b) { const h = S.hist[+b.dataset.i], ok = await copyText(summary(h).text); if (ok) { h.copied = Date.now(); save(); render(false); } toast(ok ? "Summary copied" : "Couldn't copy"); },
   finish() { if (!S.sess.copied && !confirm("You haven't copied this summary yet. Finish anyway? You can still copy it from Earlier sessions.")) return; closeSession(); Z = null; render(); toast("Session saved"); },
