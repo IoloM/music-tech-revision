@@ -102,7 +102,7 @@ main{max-width:980px;margin:0 auto;padding:28px 16px 96px}
 .opt.ok,.ok>select,input.ok{background:var(--gb);border-color:var(--g)}
 .opt.no,.no>select,input.no{background:var(--rb);border-color:var(--r)}
 .opt span:last-child:not(:first-child){margin-left:auto;font-weight:600;font-size:.88rem;white-space:nowrap}
-input[type=text],input[type=number],select,textarea{border:1px solid var(--dim);border-radius:8px;background:var(--bg);padding:9px 12px;min-height:44px;max-width:100%}
+input[type=text],input[type=search],input[type=number],select,textarea{border:1px solid var(--dim);border-radius:8px;background:var(--bg);padding:9px 12px;min-height:44px;max-width:100%}
 textarea{width:100%;min-height:130px;display:block;resize:vertical}
 textarea.long{min-height:300px}
 .pairs{display:grid;gap:10px}
@@ -210,3 +210,7 @@ kbd{font:600 .8rem var(--mono);color:var(--dim);border:1px solid var(--line);bor
 .card .checks{list-style:none;padding:0;margin:8px 0}.checks li{display:grid;grid-template-columns:78px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);margin:0}.checks .yes b{color:var(--g)}.checks .todo b{color:var(--a)}
 .cell{fill:var(--bg);stroke:var(--line)}.cell.a{fill:var(--well)}
 .figs .dia{flex:1 1 300px;margin:0;max-width:520px}.figs .dia svg{max-width:520px}
+/* Logic jobs and key terms */
+.jobs{display:grid;gap:10px}.job{margin:0}.job summary{cursor:pointer}.job summary small{display:block;color:var(--dim);margin-top:2px}.job h3{margin:14px 0 4px}.job li{margin:6px 0}
+.fcard .mean{font-size:1.15rem;margin:12px 0 18px}.find{display:block;margin:24px 0 12px}.find input{display:block;width:100%;max-width:420px;margin-top:6px}
+.terms>div{padding:10px 0;border-top:1px solid var(--line)}.terms dt{font-weight:700}.terms dd{margin:2px 0 0}

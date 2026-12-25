@@ -55,7 +55,7 @@ test("single questions add up to one logged paper, once", () => {
 });
 test("old and partly missing saved data still opens on every page", () => {
   const old = { v: 1, conf: { cap: "r" }, q: { cap9: { got: 0, max: 1, n: 1, at: 1 } }, sess: null, hist: [{ date: "2026-12-14", start: 1, last: 1, topics: { cap: { s: 100, n: 1, got: 0, max: 1 } }, papers: [{ c: 3, y: 2019, mark: 50, mins: 90 }] }], drafts: {} };
-  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen','viewMistakes','viewEssays','viewDrills','viewEars']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
+  for (const s of [undefined, old]) { const a = boot(s); for (const v of a.run("typeof VIEWS==='object'?Object.keys(VIEWS):['viewHome','viewPractice','viewPapers','viewSession','viewListen','viewMistakes','viewEssays','viewDrills','viewLogic','viewTerms','viewEars']")) { const h = a.run(v.startsWith("view") ? v + "()" : `VIEWS[${JSON.stringify(v)}]("")`); assert.ok(typeof h === "string" && h.length > 50 && !/undefined|NaN|\[object/.test(h), v); }
     for (const t of J(a.run("TOPICS.map(t=>t.id)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewTopic("${t}")`)), t); for (const k of J(a.run("Object.keys(EXAMS)"))) assert.ok(!/undefined|NaN/.test(a.run(`viewPaper("${k}")`)), k); }
 });
 test("nothing outside AS slips in: 1910s cards, A*, 9MT0 marks", () => { const t = fs.readFileSync(path.join(boot().root, "content.js"), "utf8"); assert.ok(!/A\*/.test(t)); });
@@ -79,4 +79,8 @@ test("made-up drill questions always have one right answer and four different ch
   const a = boot(), r = JSON.parse(a.run(`JSON.stringify((()=>{const bad=[],n={};for(const d of DRILLS)for(let i=0;i<400;i++){const q=makeDrill(d);if(q.o){if(q.o.length!==4||new Set(q.o).size!==4)bad.push(d.id+JSON.stringify(q.o));}else if(!blanks(q)[0].split("|").every(x=>gapOK(x,blanks(q)[0])))bad.push(d.id);if(/undefined|NaN|Infinity/.test(JSON.stringify(q)))bad.push(d.id+" text");(n[d.id]||=new Set()).add(q.q+(q.fig||"")+(q.o||[""])[0]);}return {bad,n:Object.fromEntries(Object.entries(n).map(([k,v])=>[k,v.size]))}})())`));
   assert.deepEqual(r.bad, []);
   assert.ok(Math.abs(a.run("eqDb('Low pass',1000,0,1000)") + 3) < .1); assert.ok(Math.abs(a.run("eqDb('Band',1000,12,1000)") - 12) < .1); assert.ok(Math.abs(a.run("eqDb('Low shelf',200,12,20)") - 12) < .5); assert.ok(Math.abs(a.run("eqDb('High shelf',2000,-12,18000)") + 12) < .5); assert.ok(a.run("eqDb('High pass',400,0,40)") < -35);
+});
+test("every key term has its own id, and every Logic job has steps and checks", () => {
+  const a = boot(); assert.equal(a.run("new Set(TERMS.map(x=>x.id)).size===TERMS.length"), true); assert.equal(a.run("TERMS.every(x=>x.w&&x.m)"), true);
+  assert.equal(a.run("JOBS.every(j=>j.s.length>2&&j.c.length>1)&&new Set(JOBS.map(j=>j.id)).size===JOBS.length"), true);
 });

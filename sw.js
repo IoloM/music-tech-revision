@@ -1,6 +1,6 @@
 /* Network first, so updates show up straight away; saved copy when offline. */
-const CACHE = "mt9-v11";
-const FILES = ["./", "index.html", "style.css", "diagrams.js", "content.js", "questions.js", "exams.js", "grades.js", "papers.js", "ears.js", "review.js", "essays.js", "drills.js", "app.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/fonts/LiberationSans-Regular.ttf", "vendor/fonts/LiberationSans-Bold.ttf", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "mt9-v12";
+const FILES = ["./", "index.html", "style.css", "diagrams.js", "content.js", "questions.js", "exams.js", "grades.js", "papers.js", "ears.js", "review.js", "essays.js", "drills.js", "logic.js", "app.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/fonts/LiberationSans-Regular.ttf", "vendor/fonts/LiberationSans-Bold.ttf", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("mt9-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
